@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>인체 4대 기관계 AI 학습 · 시뮬레이터 (Gemini 4 Hydrogen)</title>
+  <title>인체 4대 기관계 AI 학습 · 시뮬레이터</title>
   <style>
     :root {
       --ink: #0f172a;
@@ -555,7 +555,7 @@
       accent-color: var(--brand);
     }
 
-    /* ===== Tab 3: Live AI Simulation (Gemini 4 Hydrogen) ===== */
+    /* ===== Tab 3: Live AI Model Simulation ===== */
     .ai-sim-bar {
       padding: 10px 14px;
       border-bottom: 1px solid var(--line);
@@ -908,7 +908,7 @@
         </div>
       </div>
       <div class="header-meta">
-        <span class="badge model" id="modelBadge">Gemini 4 Hydrogen</span>
+        <span class="badge model" id="modelBadge">AI 모델 확인 중</span>
         <span class="badge error" id="statusBadge">연결 확인 중…</span>
       </div>
     </header>
@@ -1088,11 +1088,11 @@
           <div class="sim-controls" id="simControls"></div>
         </div>
 
-        <!-- TAB 3: Live Gemini 4 Hydrogen Simulation -->
+        <!-- TAB 3: Live AI Model Simulation -->
         <div class="tab-pane" id="pane-aisim">
           <div class="ai-sim-bar">
             <input id="customSimInput" type="text" placeholder="직접 시뮬레이션 주제를 입력하세요 (예: 심장 판막 개폐와 혈액 역류 방지)" />
-            <button class="btn-primary" type="button" id="customSimBtn">✨ Hydrogen으로 생성</button>
+            <button class="btn-primary" type="button" id="customSimBtn">✨ AI로 생성</button>
           </div>
           <div class="ai-sim-status">
             <span id="aiSimStatusText">우측 채팅에서 [시뮬레이션으로 보기]를 누르거나 위 입력창에 주제를 적어주세요.</span>
@@ -1104,10 +1104,10 @@
           <div class="ai-sim-stage">
             <div class="ai-sim-empty" id="aiSimEmpty">
               <div class="spinner" id="aiSimSpinner"></div>
-              <strong id="aiSimEmptyTitle">Gemini 4 Hydrogen 실시간 시뮬레이션 뷰어</strong>
+              <strong id="aiSimEmptyTitle">AI 실시간 시뮬레이션 뷰어</strong>
               <p id="aiSimEmptyDesc">
                 학생이 채팅창에서 기관계 원리를 질문하고 답변 아래의 <b>[🔬 시뮬레이션으로 보기]</b> 버튼을 클릭하면,
-                AnythingLLM에 연동된 <b>Gemini 4 Hydrogen</b>이 조작 가능한 HTML5 Canvas 시뮬레이션을 실시간 생성해 이곳에 표시합니다.
+                AnythingLLM에 설정된 AI 모델이 조작 가능한 HTML5 Canvas 시뮬레이션을 실시간 생성해 이곳에 표시합니다.
                 (생성된 주제는 자동 캐시되어 무료 API 호출을 아낍니다.)
               </p>
             </div>
@@ -1403,7 +1403,7 @@
         leftSubBadge.textContent = "내장 상호작용 시뮬레이터";
         resizeCanvas();
       }
-      if (tab === "aisim") leftSubBadge.textContent = "Gemini 4 Hydrogen 실시간 생성";
+      if (tab === "aisim") leftSubBadge.textContent = `${modelBadge.textContent} 실시간 생성`;
     }
 
     document.querySelectorAll("#catGroup .cat-btn").forEach((btn) => {
@@ -1955,7 +1955,7 @@
       aiSimFrame.classList.remove("ready");
       aiSimEmpty.style.display = "flex";
       aiSimSpinner.style.display = "block";
-      aiSimEmptyTitle.textContent = "Gemini 4 Hydrogen이 시뮬레이션을 제작하고 있습니다…";
+      aiSimEmptyTitle.textContent = `${modelBadge.textContent} 모델이 시뮬레이션을 제작하고 있습니다…`;
       aiSimEmptyDesc.textContent = `주제: "${topic}" (약 10~25초 정도 걸릴 수 있습니다.)`;
       aiSimStatusText.textContent = `⏳ 생성 중: ${topic}`;
       aiSimBtn.disabled = true;
@@ -2050,7 +2050,7 @@
       setSending(true);
       const pending = addBotMessage(
         chatMode === "chat"
-          ? "RAG 자료를 검색하고 Gemini 4 Hydrogen이 답변을 준비하고 있어요…"
+          ? `RAG 자료를 검색하고 ${modelBadge.textContent} 모델이 답변을 준비하고 있어요…`
           : "에이전트가 RAG·도구를 실행하고 답변을 준비하고 있어요…"
       );
 
@@ -2319,7 +2319,7 @@
        8. INITIALIZATION
        ========================================================= */
     addBotMessage(
-      "안녕하세요! **고등 생명과학Ⅰ 4대 기관계(Gemini 4 Hydrogen v2)** 학습 도우미입니다.\n\n- 기본값인 **절약 채팅(RAG)** 모드는 업로드한 논문 자료를 검색하면서도 질문당 API를 **1회만 호출**해 무료 한도를 보호합니다.\n- 답변에 맞춰 왼쪽 인체 도해가 자동으로 강조되며, **[🔬 시뮬레이션으로 보기]** 버튼을 누르면 실시간 시뮬레이션이 생성됩니다."
+      "안녕하세요! **고등 생명과학Ⅰ 4대 기관계** 학습 도우미입니다.\n\n- 기본값인 **절약 채팅(RAG)** 모드는 업로드한 논문 자료를 검색하면서도 질문당 API를 **1회만 호출**해 무료 한도를 보호합니다.\n- 답변에 맞춰 왼쪽 인체 도해가 자동으로 강조되며, **[🔬 시뮬레이션으로 보기]** 버튼을 누르면 실시간 시뮬레이션이 생성됩니다."
     );
     renderExplorer();
     setupBuiltinControls();
