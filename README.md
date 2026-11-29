@@ -39,3 +39,31 @@ Docker로 실행 중인 **AnythingLLM (Gemini 4 Hydrogen 연동)**과 로컬 **N
    PORT=8765
    ```
 5. **`start.bat` 더블 클릭** → 브라우저에서 **`http://127.0.0.1:8765`** 접속
+
+
+## Railway 배포
+
+### 인체 기관계 학습 웹앱
+
+1. Railway 프로젝트에서 GitHub 저장소 `cwooh7777/Organ-project`를 연결합니다. 루트의 `Dockerfile`로 Node 서버를 빌드합니다.
+2. 웹앱 서비스의 Variables에 `PORT=8765`를 설정하고, Settings → Networking에서 대상 포트 `8765`로 공개 도메인을 생성합니다.
+3. 채팅 연결에 필요한 변수를 설정합니다.
+
+```env
+ANYTHINGLLM_URL=http://${{AnythingLLM.RAILWAY_PRIVATE_DOMAIN}}:3001
+ANYTHINGLLM_API_KEY=<AnythingLLM Developer API key>
+ANYTHINGLLM_WORKSPACE_SLUG=<workspace slug>
+SIM_WORKSPACE_SLUG=<optional; defaults to the chat workspace>
+DEFAULT_CHAT_MODE=chat
+```
+
+API 키는 Railway Variables에 비밀 값으로 입력하세요. 저장소나 코드에 키를 넣지 마세요.
+
+### AnythingLLM 서비스
+
+1. Railway 프로젝트에 Docker image 서비스 `mintplexlabs/anythingllm:latest`를 추가합니다.
+2. `/app/server/storage` 경로에 Railway Volume을 연결하고 `STORAGE_DIR=/app/server/storage`를 설정합니다. 이 볼륨에 워크스페이스와 문서 데이터가 보존됩니다.
+3. AnythingLLM 초기 설정에서 관리자 계정, Gemini 제공자, 모델, 워크스페이스를 설정합니다. Developer API 키를 만든 뒤 위 웹앱 서비스 Variables에 입력합니다.
+4. AnythingLLM은 공개 도메인 없이 두고, 웹앱과 같은 Railway 프로젝트 환경 안에서만 `http://<service>.railway.internal:3001`로 연결합니다.
+
+웹앱은 Railway의 `PORT`에서 `0.0.0.0`에 바인딩합니다. AnythingLLM API 키와 워크스페이스 설정을 마치기 전에는 채팅 연결 상태가 준비되지 않습니다.

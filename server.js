@@ -1107,7 +1107,7 @@ server.on("error", (error) => {
   process.exit(1);
 });
 
-server.listen(PORT, "127.0.0.1", () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log("=========================================================");
   console.log("  인체 4대 기관계 AI 학습 페이지 (Gemini 4 Hydrogen v2)");
   console.log(`  브라우저 접속 주소: http://127.0.0.1:${PORT}`);
