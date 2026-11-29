@@ -1,0 +1,2331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>인체 4대 기관계 AI 학습 · 시뮬레이터 (Gemini 4 Hydrogen)</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --line: #dbe4ee;
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --brand-soft: #e6f4f1;
+      --digestive: #d97706;
+      --digestive-bg: #fef3c7;
+      --circulatory: #dc2626;
+      --circulatory-bg: #fee2e2;
+      --respiratory: #0284c7;
+      --respiratory-bg: #e0f2fe;
+      --excretory: #7c3aed;
+      --excretory-bg: #ede9fe;
+      --error: #b91c1c;
+      --error-bg: #fee2e2;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 0% 0%, #dff2ef 0, transparent 34%),
+        radial-gradient(circle at 100% 0%, #e4ecfb 0, transparent 32%),
+        var(--bg);
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    .app {
+      height: 100%;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 21px;
+      background: linear-gradient(135deg, #0d9488, #0369a1);
+      box-shadow: 0 8px 20px rgb(15 118 110 / 22%);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok);
+      white-space: nowrap;
+    }
+
+    .badge.error {
+      background: var(--error-bg);
+      color: var(--error);
+    }
+
+    .badge.neutral {
+      background: #e2e8f0;
+      color: var(--ink-soft);
+    }
+
+    .badge.model {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(350px, 0.76fr);
+      gap: 14px;
+    }
+
+    .panel {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgb(15 23 42 / 6%);
+    }
+
+    .panel-head {
+      flex: 0 0 auto;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      padding: 7px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+      box-shadow: 0 4px 12px rgb(15 118 110 / 24%);
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .tab-pane.active { display: flex; }
+
+    /* ===== Chat Mode Toggle (Free-tier protection) ===== */
+    .mode-switch {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .mode-opt {
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-opt.active {
+      background: #fff;
+      color: var(--brand-dark);
+      box-shadow: 0 1px 3px rgb(15 23 42 / 14%);
+    }
+
+    /* ===== Tab 1: Interactive Body Explorer ===== */
+    .filter-bar {
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .cat-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .cat-btn.active[data-sys="all"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .cat-btn.active[data-sys="digestive"] { background: var(--digestive); color: #fff; border-color: var(--digestive); }
+    .cat-btn.active[data-sys="circulatory"] { background: var(--circulatory); color: #fff; border-color: var(--circulatory); }
+    .cat-btn.active[data-sys="respiratory"] { background: var(--respiratory); color: #fff; border-color: var(--respiratory); }
+    .cat-btn.active[data-sys="excretory"] { background: var(--excretory); color: #fff; border-color: var(--excretory); }
+
+    .sync-banner {
+      display: none;
+      margin: 8px 14px 0;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: #ecfeff;
+      border: 1px solid #a5f3fc;
+      color: #155e75;
+      font-size: 12px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sync-banner.show { display: flex; }
+    .sync-banner button {
+      border: 0;
+      background: #cffafe;
+      color: #155e75;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .explorer-grid {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: minmax(250px, 0.94fr) minmax(260px, 1.06fr);
+      gap: 14px;
+    }
+
+    .body-stage {
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef5f9 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .body-stage svg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      user-select: none;
+    }
+
+    .organ-group {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease, filter 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .organ-group:hover {
+      filter: brightness(1.08) drop-shadow(0 0 6px rgb(15 23 42 / 24%));
+    }
+
+    .organ-group.dimmed { opacity: 0.18; }
+
+    .organ-group.selected {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 10px rgb(15 118 110 / 75%));
+      animation: pulseOrgan 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseOrgan {
+      0%, 100% { filter: drop-shadow(0 0 6px rgb(15 118 110 / 55%)); }
+      50% { filter: drop-shadow(0 0 14px rgb(15 118 110 / 95%)); }
+    }
+
+    .svg-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .detail-col {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .organ-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .organ-chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .organ-chip.active {
+      color: #fff;
+      border-color: transparent;
+    }
+    .organ-chip.active[data-sys="digestive"] { background: var(--digestive); }
+    .organ-chip.active[data-sys="circulatory"] { background: var(--circulatory); }
+    .organ-chip.active[data-sys="respiratory"] { background: var(--respiratory); }
+    .organ-chip.active[data-sys="excretory"] { background: var(--excretory); }
+
+    .organ-card {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fcfdff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .organ-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .organ-title-row h3 { margin: 0; font-size: 17px; }
+
+    .sys-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .sys-pill.digestive { background: var(--digestive-bg); color: #92400e; }
+    .sys-pill.circulatory { background: var(--circulatory-bg); color: #991b1b; }
+    .sys-pill.respiratory { background: var(--respiratory-bg); color: #075985; }
+    .sys-pill.excretory { background: var(--excretory-bg); color: #5b21b6; }
+
+    .info-block {
+      background: #fff;
+      border: 1px solid #e6edf5;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .info-block h4 {
+      margin: 0 0 5px;
+      font-size: 12.5px;
+      color: var(--brand-dark);
+    }
+
+    .info-block ul {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .info-block p {
+      margin: 0;
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .tip-block {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12.3px;
+      line-height: 1.5;
+      color: #92400e;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .btn-primary, .btn-secondary {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--ink); }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    /* ===== Tab 2: Built-in Interactive Canvas Simulator ===== */
+    .sim-preset-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sim-canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #builtinCanvas {
+      width: 100%;
+      flex: 1;
+      min-height: 240px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #0f172a;
+      display: block;
+    }
+
+    .sim-telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .metric-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .metric-box strong { font-size: 14px; color: var(--ink); }
+
+    .sim-controls {
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 170px;
+      flex: 1;
+    }
+
+    .slider-item label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      accent-color: var(--brand);
+    }
+
+    /* ===== Tab 3: Live AI Simulation (Gemini 4 Hydrogen) ===== */
+    .ai-sim-bar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ai-sim-bar input {
+      flex: 1;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .ai-sim-bar input:focus { border-color: var(--brand); }
+
+    .ai-sim-status {
+      padding: 8px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ai-sim-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #f8fafc;
+    }
+
+    #aiSimFrame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
+      background: #fff;
+    }
+
+    #aiSimFrame.ready { display: block; }
+
+    .ai-sim-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .ai-sim-empty strong { font-size: 16px; color: var(--ink); }
+    .ai-sim-empty p {
+      margin: 0;
+      max-width: 460px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid #cbd5e1;
+      border-top-color: var(--brand);
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== Right Panel: AI Tutor Chat ===== */
+    .mode-hint-bar {
+      padding: 6px 12px;
+      background: #f0fdfa;
+      border-bottom: 1px solid #ccfbf1;
+      color: #115e59;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quick-prompts {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      background: #fcfdff;
+      flex: 0 0 auto;
+    }
+
+    .quick-btn {
+      flex: 0 0 auto;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    .chat-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .messages {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .message {
+      max-width: 90%;
+      padding: 11px 13px;
+      border-radius: 15px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--brand);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-md h3, .msg-md h4 { margin: 8px 0 4px; font-size: 14px; color: var(--ink); }
+    .msg-md p { margin: 0 0 6px; }
+    .msg-md p:last-child { margin-bottom: 0; }
+    .msg-md ul { margin: 4px 0 6px; padding-left: 18px; }
+    .msg-md blockquote {
+      margin: 6px 0;
+      padding: 6px 10px;
+      border-left: 3px solid var(--brand);
+      background: #fff;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .rag-sources {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .rag-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #075985;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .msg-actions {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sim-trigger-btn {
+      border: 0;
+      background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #fff;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .sim-trigger-btn:hover { filter: brightness(1.06); }
+
+    .builtin-link-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink-soft);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .attach-bar {
+      display: none;
+      padding: 6px 12px;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--line);
+      background: #f8fafc;
+    }
+
+    .attach-bar.has-items { display: flex; }
+
+    .attach-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .attach-pill button {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+
+    .reply-files {
+      margin-top: 8px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .reply-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .reply-file a {
+      color: var(--brand);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    form.chat-form {
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      gap: 7px;
+      align-items: flex-end;
+    }
+
+    .attach-btn {
+      height: 42px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #f8fafc;
+      color: var(--ink-soft);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .chat-form textarea {
+      flex: 1;
+      min-height: 42px;
+      max-height: 104px;
+      resize: none;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: none;
+      font-size: 13.5px;
+    }
+
+    .chat-form textarea:focus { border-color: var(--brand); }
+
+    .send-btn {
+      height: 42px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send-btn:hover { background: var(--brand-dark); }
+    button:disabled, textarea:disabled { opacity: 0.55; cursor: wait; }
+
+    #fileInput { display: none; }
+
+    @media (max-width: 1024px) {
+      body { overflow: auto; }
+      .app { height: auto; min-height: 100%; }
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 680px 560px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🧬</div>
+        <div>
+          <h1>인체 4대 기관계 AI 학습 · 시뮬레이터</h1>
+          <p>고등학교 생명과학Ⅰ · 소화계·순환계·호흡계·배설계의 구조와 통합적 작용</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="badge model" id="modelBadge">Gemini 4 Hydrogen</span>
+        <span class="badge error" id="statusBadge">연결 확인 중…</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- ===== LEFT PANEL: VISUAL EXPLORER + BUILT-IN SIM + AI SIM ===== -->
+      <section class="panel" aria-label="기관계 시각화 및 시뮬레이터">
+        <div class="panel-head">
+          <div class="mode-tabs" role="tablist">
+            <button class="tab-btn active" type="button" data-tab="explorer">🫀 인체 탐색</button>
+            <button class="tab-btn" type="button" data-tab="builtin">⚙️ 통합 시뮬레이터</button>
+            <button class="tab-btn" type="button" data-tab="aisim">✨ AI 시뮬레이션</button>
+          </div>
+          <span class="badge neutral" id="leftSubBadge">4대 기관계 탐색</span>
+        </div>
+
+        <!-- TAB 1: Interactive Human Body Explorer -->
+        <div class="tab-pane active" id="pane-explorer">
+          <div class="filter-bar">
+            <div class="cat-group" id="catGroup">
+              <button class="cat-btn active" type="button" data-sys="all">전체 보기</button>
+              <button class="cat-btn" type="button" data-sys="digestive">소화계</button>
+              <button class="cat-btn" type="button" data-sys="circulatory">순환계</button>
+              <button class="cat-btn" type="button" data-sys="respiratory">호흡계</button>
+              <button class="cat-btn" type="button" data-sys="excretory">배설계</button>
+            </div>
+            <button class="btn-secondary" type="button" onclick="openBuiltinPreset('integrated')">4대 기관계 통합 시뮬레이션 →</button>
+          </div>
+
+          <div class="sync-banner" id="syncBanner">
+            <span id="syncText">AI 답변과 연동된 기관이 강조되었습니다.</span>
+            <button type="button" onclick="clearVisualSync()">강조 해제</button>
+          </div>
+
+          <div class="explorer-grid">
+            <div class="body-stage">
+              <svg id="bodySvg" viewBox="0 0 340 470" role="img" aria-label="인체 4대 기관계 인터랙티브 도해">
+                <defs>
+                  <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#e2e8f0" />
+                    <stop offset="100%" stop-color="#cbd5e1" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Human Silhouette -->
+                <g opacity="0.55">
+                  <circle cx="170" cy="48" r="30" fill="url(#bodyGrad)" stroke="#94a3b8" stroke-width="2" />
+                  <rect x="155" y="74" width="30" height="24" rx="8" fill="url(#bodyGrad)" />
+                  <path d="M 92 102 Q 170 86 248 102 Q 268 110 272 140 L 284 260 L 258 264 L 246 168 L 242 365 Q 240 408 214 445 L 126 445 Q 100 408 98 365 L 94 168 L 82 264 L 56 260 L 68 140 Q 72 110 92 102 Z"
+                        fill="url(#bodyGrad)" stroke="#94a3b8" stroke-width="2" />
+                </g>
+
+                <!-- CIRCULATORY: Major Vessels -->
+                <g class="organ-group" id="organ-vessels" data-organ="vessels" data-sys="circulatory">
+                  <path d="M 164 106 L 164 168 M 176 106 L 176 168" stroke="#dc2626" stroke-width="5" stroke-linecap="round" opacity="0.7" />
+                  <path d="M 162 180 C 122 180 112 250 116 340 M 178 180 C 218 180 228 250 224 340"
+                        fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="6 4" opacity="0.75" />
+                  <path d="M 166 196 L 166 365" stroke="#dc2626" stroke-width="5" opacity="0.55" />
+                  <path d="M 174 196 L 174 365" stroke="#2563eb" stroke-width="5" opacity="0.55" />
+                  <title>혈관 (순환계)</title>
+                </g>
+
+                <!-- DIGESTIVE: Mouth & Esophagus -->
+                <g class="organ-group" id="organ-mouth" data-organ="mouth" data-sys="digestive">
+                  <ellipse cx="170" cy="61" rx="13" ry="6" fill="#f59e0b" stroke="#92400e" stroke-width="1.6" />
+                  <path d="M 170 67 L 170 198" stroke="#d97706" stroke-width="7" stroke-linecap="round" opacity="0.85" />
+                  <title>입과 식도 (소화계)</title>
+                </g>
+
+                <!-- RESPIRATORY: Trachea & Lungs -->
+                <g class="organ-group" id="organ-lungs" data-organ="lungs" data-sys="respiratory">
+                  <path d="M 170 86 L 170 132 M 170 128 L 146 146 M 170 128 L 194 146"
+                        stroke="#0369a1" stroke-width="5" stroke-linecap="round" fill="none" />
+                  <path d="M 156 122 C 122 122 108 158 112 198 C 115 215 136 218 156 206 Z"
+                        fill="#38bdf8" fill-opacity="0.85" stroke="#0369a1" stroke-width="2" />
+                  <path d="M 184 122 C 218 122 232 158 228 198 C 225 215 204 218 184 206 Z"
+                        fill="#38bdf8" fill-opacity="0.85" stroke="#0369a1" stroke-width="2" />
+                  <text x="132" y="172" font-size="11" font-weight="bold" fill="#0c4a6e" text-anchor="middle">폐</text>
+                  <text x="208" y="172" font-size="11" font-weight="bold" fill="#0c4a6e" text-anchor="middle">폐</text>
+                  <title>폐와 폐포 (호흡계)</title>
+                </g>
+
+                <!-- CIRCULATORY: Heart -->
+                <g class="organ-group" id="organ-heart" data-organ="heart" data-sys="circulatory">
+                  <path d="M 174 166 C 174 154 156 152 154 166 C 152 182 174 196 177 204 C 180 196 201 182 198 166 C 195 152 176 154 174 166 Z"
+                        fill="#ef4444" stroke="#991b1b" stroke-width="2.2" />
+                  <text x="176" y="182" font-size="10.5" font-weight="bold" fill="#fff" text-anchor="middle">심장</text>
+                  <title>심장 (순환계)</title>
+                </g>
+
+                <!-- DIGESTIVE: Liver -->
+                <g class="organ-group" id="organ-liver" data-organ="liver" data-sys="digestive">
+                  <path d="M 116 226 C 116 212 152 208 176 218 C 180 228 160 245 122 252 C 115 250 114 238 116 226 Z"
+                        fill="#b45309" stroke="#78350f" stroke-width="2" />
+                  <text x="142" y="235" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">간</text>
+                  <title>간 (소화계·요소 합성)</title>
+                </g>
+
+                <!-- DIGESTIVE: Stomach -->
+                <g class="organ-group" id="organ-stomach" data-organ="stomach" data-sys="digestive">
+                  <path d="M 172 216 C 196 210 222 224 218 250 C 214 268 188 272 174 262 C 166 256 168 238 172 216 Z"
+                        fill="#f59e0b" stroke="#92400e" stroke-width="2" />
+                  <text x="195" y="247" font-size="11" font-weight="bold" fill="#451a03" text-anchor="middle">위</text>
+                  <title>위 (소화계)</title>
+                </g>
+
+                <!-- DIGESTIVE: Pancreas -->
+                <g class="organ-group" id="organ-pancreas" data-organ="pancreas" data-sys="digestive">
+                  <path d="M 162 272 Q 192 266 214 275 Q 214 285 186 285 Q 164 285 162 272 Z"
+                        fill="#fbbf24" stroke="#92400e" stroke-width="1.8" />
+                  <text x="189" y="280" font-size="9.5" font-weight="bold" fill="#451a03" text-anchor="middle">이자</text>
+                  <title>이자 (소화계)</title>
+                </g>
+
+                <!-- EXCRETORY: Kidneys & Ureters -->
+                <g class="organ-group" id="organ-kidney" data-organ="kidney" data-sys="excretory">
+                  <path d="M 134 288 C 120 288 118 318 134 322 C 142 322 144 312 140 305 C 144 298 142 288 134 288 Z"
+                        fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+                  <path d="M 206 288 C 220 288 222 318 206 322 C 198 322 196 312 200 305 C 196 298 198 288 206 288 Z"
+                        fill="#8b5cf6" stroke="#4c1d95" stroke-width="2" />
+                  <path d="M 138 314 Q 146 360 162 392 M 202 314 Q 194 360 178 392"
+                        fill="none" stroke="#7c3aed" stroke-width="3" opacity="0.85" />
+                  <text x="129" y="309" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle">콩팥</text>
+                  <text x="211" y="309" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle">콩팥</text>
+                  <title>콩팥과 네프론 (배설계)</title>
+                </g>
+
+                <!-- DIGESTIVE: Large Intestine -->
+                <g class="organ-group" id="organ-large_intestine" data-organ="large_intestine" data-sys="digestive">
+                  <path d="M 124 365 L 124 300 Q 124 290 138 290 L 202 290 Q 216 290 216 300 L 216 362 Q 216 376 196 376 L 170 376 L 170 390"
+                        fill="none" stroke="#d97706" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+                  <title>대장 (소화계)</title>
+                </g>
+
+                <!-- DIGESTIVE: Small Intestine -->
+                <g class="organ-group" id="organ-small_intestine" data-organ="small_intestine" data-sys="digestive">
+                  <rect x="137" y="304" width="66" height="58" rx="14" fill="#fcd34d" stroke="#b45309" stroke-width="2" />
+                  <path d="M 145 316 Q 170 310 195 316 Q 170 326 145 332 Q 170 340 195 346 Q 170 356 148 354"
+                        fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
+                  <text x="170" y="338" font-size="11" font-weight="bold" fill="#451a03" text-anchor="middle">소장</text>
+                  <title>소장과 융털 (소화계)</title>
+                </g>
+
+                <!-- EXCRETORY: Bladder -->
+                <g class="organ-group" id="organ-bladder" data-organ="bladder" data-sys="excretory">
+                  <ellipse cx="170" cy="404" rx="19" ry="14" fill="#a78bfa" stroke="#4c1d95" stroke-width="2" />
+                  <text x="170" y="408" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">방광</text>
+                  <title>방광 (배설계)</title>
+                </g>
+              </svg>
+              <div class="svg-hint">기관을 클릭하면 고등 생명과학Ⅰ 핵심 설명과 기관계 연계 원리를 볼 수 있습니다.</div>
+            </div>
+
+            <div class="detail-col">
+              <div class="organ-chips" id="organChips"></div>
+              <div class="organ-card" id="organCard"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Built-in Verified Canvas Simulator -->
+        <div class="tab-pane" id="pane-builtin">
+          <div class="sim-preset-bar">
+            <div class="cat-group" id="presetButtons">
+              <button class="cat-btn active" type="button" data-sys="all" data-preset="integrated">① 4대 기관계 통합 작용</button>
+              <button class="cat-btn" type="button" data-sys="respiratory" data-preset="gas">② 폐포·조직 기체 교환</button>
+              <button class="cat-btn" type="button" data-sys="excretory" data-preset="nephron">③ 네프론 여과·재흡수·분비</button>
+            </div>
+            <button class="btn-secondary" type="button" id="togglePlayBtn">⏸ 일시정지</button>
+          </div>
+
+          <div class="sim-canvas-wrap">
+            <canvas id="builtinCanvas"></canvas>
+            <div class="sim-telemetry" id="simTelemetry"></div>
+          </div>
+
+          <div class="sim-controls" id="simControls"></div>
+        </div>
+
+        <!-- TAB 3: Live Gemini 4 Hydrogen Simulation -->
+        <div class="tab-pane" id="pane-aisim">
+          <div class="ai-sim-bar">
+            <input id="customSimInput" type="text" placeholder="직접 시뮬레이션 주제를 입력하세요 (예: 심장 판막 개폐와 혈액 역류 방지)" />
+            <button class="btn-primary" type="button" id="customSimBtn">✨ Hydrogen으로 생성</button>
+          </div>
+          <div class="ai-sim-status">
+            <span id="aiSimStatusText">우측 채팅에서 [시뮬레이션으로 보기]를 누르거나 위 입력창에 주제를 적어주세요.</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary" type="button" id="regenSimBtn" disabled>🔄 다시 생성</button>
+              <button class="btn-secondary" type="button" id="saveSimBtn" disabled>⬇ HTML 저장</button>
+            </div>
+          </div>
+          <div class="ai-sim-stage">
+            <div class="ai-sim-empty" id="aiSimEmpty">
+              <div class="spinner" id="aiSimSpinner"></div>
+              <strong id="aiSimEmptyTitle">Gemini 4 Hydrogen 실시간 시뮬레이션 뷰어</strong>
+              <p id="aiSimEmptyDesc">
+                학생이 채팅창에서 기관계 원리를 질문하고 답변 아래의 <b>[🔬 시뮬레이션으로 보기]</b> 버튼을 클릭하면,
+                AnythingLLM에 연동된 <b>Gemini 4 Hydrogen</b>이 조작 가능한 HTML5 Canvas 시뮬레이션을 실시간 생성해 이곳에 표시합니다.
+                (생성된 주제는 자동 캐시되어 무료 API 호출을 아낍니다.)
+              </p>
+            </div>
+            <iframe id="aiSimFrame" sandbox="allow-scripts" title="AI 생성 시뮬레이션"></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== RIGHT PANEL: AI TUTOR CHAT ===== -->
+      <section class="panel" aria-label="AI 튜터 채팅">
+        <div class="panel-head">
+          <h2>AI 기관계 튜터 (RAG)</h2>
+          <div class="mode-switch" id="chatModeSwitch" role="group" aria-label="API 호출 모드 선택">
+            <button class="mode-opt active" type="button" data-mode="chat" title="질문당 API 1회 호출 + 업로드한 RAG 논문 자동 검색 (무료 등급 권장)">절약 채팅(RAG)</button>
+            <button class="mode-opt" type="button" data-mode="automatic" title="에이전트 도구(OpenAlex·웹검색) 포함 (API 2~4회 호출)">에이전트(도구)</button>
+          </div>
+        </div>
+
+        <div class="mode-hint-bar" id="modeHintBar">
+          <span id="modeHintText">⚡ 절약 채팅(RAG) 모드: 업로드 논문 검색 포함, 질문당 API 1회 호출 (무료 한도 보호)</span>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="quick-btn" type="button" data-q="정맥혈은 왜 파란색으로 보이나요? 교과서 그림과 실제 혈액 색을 RAG 자료를 바탕으로 설명해 주세요.">정맥혈 파란색 오개념</button>
+          <button class="quick-btn" type="button" data-q="격렬하게 운동할 때 소화계, 순환계, 호흡계, 배설계는 어떻게 통합적으로 작용하나요?">운동 시 4대 기관계 상호작용</button>
+          <button class="quick-btn" type="button" data-q="소장 융털에서 포도당과 지방산이 각각 심장까지 이동하는 경로를 비교해 주세요.">소장 융털 양분 흡수 경로</button>
+          <button class="quick-btn" type="button" data-q="네프론에서 포도당이 100% 재흡수되는 원리와 항이뇨호르몬(ADH)의 작용을 알려주세요.">네프론 재흡수와 ADH</button>
+        </div>
+
+        <div class="chat-body">
+          <div class="messages" id="messages"></div>
+
+          <div class="attach-bar" id="attachBar"></div>
+
+          <form class="chat-form" id="chatForm">
+            <button class="attach-btn" type="button" id="attachBtn" title="교과서 그림이나 문서 첨부">+ 파일</button>
+            <textarea id="chatInput" rows="1" placeholder="기관계의 구조나 상호작용에 대해 질문해 보세요 (Enter 전송)"></textarea>
+            <button class="send-btn" type="submit" id="sendBtn">보내기</button>
+          </form>
+          <input id="fileInput" type="file" accept="image/*,.txt,.md,.csv,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" multiple>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================
+       1. HIGH-SCHOOL LIFE SCIENCE I ORGAN DATABASE (4 SYSTEMS)
+       ========================================================= */
+    const SYSTEM_NAMES = {
+      digestive: "소화계",
+      circulatory: "순환계",
+      respiratory: "호흡계",
+      excretory: "배설계",
+    };
+
+    const ORGANS = {
+      mouth: {
+        name: "입과 식도",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "입: 저작 운동(기계적 소화)으로 음식물 표면적을 넓히고, 침샘의 아밀레이스가 녹말을 엿당으로 분해합니다.",
+          "식도: 꿈틀(연동) 운동으로 음식물 덩어리를 위까지 이동시킵니다."
+        ],
+        interaction: "탄수화물의 초기 분해를 시작해 이후 소장에서 포도당으로 최종 흡수되어 순환계로 들어갈 준비를 합니다.",
+        tip: "입에서는 단백질과 지방의 화학적 소화는 일어나지 않고, 녹말의 일부만 엿당으로 분해됩니다.",
+        askPrompt: "입과 식도에서 일어나는 기계적 소화와 화학적 소화의 특징을 알려주세요."
+      },
+      stomach: {
+        name: "위",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "위샘에서 염산(HCl)과 펩시노젠이 분비되며, 염산이 펩시노젠을 활성형 펩신으로 바꿉니다.",
+          "펩신이 단백질을 폴리펩타이드(중간 산물)로 분해하고, 염산은 음식물 속 세균을 살균합니다."
+        ],
+        interaction: "단백질 분해를 시작해 소장에서 아미노산으로 최종 흡수된 뒤 혈액을 통해 조직 세포로 공급되도록 돕습니다.",
+        tip: "강한 산성(pH 2) 환경에서도 위벽이 소화되지 않는 이유는 뮤신이 포함된 점액층 때문입니다.",
+        askPrompt: "위에서 펩신이 활성화되는 과정과 단백질이 최종적으로 조직 세포에서 쓰인 뒤 배설되는 흐름까지 설명해 주세요."
+      },
+      liver: {
+        name: "간",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "쓸개즙을 생성(쓸개에 저장 후 십이지장으로 분비)해 지방을 유화하여 라이페이스의 작용을 돕습니다.",
+          "혈당량 조절(포도당 ↔ 글리코젠) 및 해독 작용을 담당합니다.",
+          "단백질(아미노산) 분해 시 생긴 독성 암모니아(NH₃)를 독성이 약한 요소로 전환합니다."
+        ],
+        interaction: "소장 모세혈관 → 간문맥을 통해 수용성 양분을 먼저 받아들이며, 생성한 요소를 순환계를 통해 배설계(콩팥)로 보냅니다.",
+        tip: "빈출 주의! 쓸개즙에는 소화 효소가 없으며, 요소는 콩팥이 아니라 '간'에서 합성되어 콩팥에서 배설됩니다.",
+        askPrompt: "간이 소화계, 순환계, 배설계와 각각 어떻게 연결되어 작용하는지 설명해 주세요."
+      },
+      pancreas: {
+        name: "이자",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "3대 영양소 소화 효소(아밀레이스·트립신·라이페이스)와 탄산수소나트륨(위산 중화)을 십이지장으로 분비합니다.",
+          "내분비 기능으로 인슐린과 글루카곤을 분비해 혈당량을 일정하게 유지합니다."
+        ],
+        interaction: "소화 효소 분비로 소장의 최종 소화를 완성하고, 호르몬 분비로 순환계 혈액 내 포도당 농도를 조절합니다.",
+        tip: "이자는 소화액을 관(이자관)으로 분비하는 외분비샘이자 호르몬을 혈액으로 분비하는 내분비샘입니다.",
+        askPrompt: "이자액에 포함된 3대 영양소 소화 효소의 종류와 작용을 정리해 주세요."
+      },
+      small_intestine: {
+        name: "소장 (융털)",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "소장 상피세포의 탄수화물·단백질 분해 효소로 영양소를 최종 산물(포도당, 아미노산, 지방산, 모노글리세리드)로 분해합니다.",
+          "수많은 주름과 융털로 표면적을 극대화해 영양소를 효율적으로 흡수합니다."
+        ],
+        interaction: "수용성 양분(포도당·아미노산·무기염류)은 융털 모세혈관→간문맥→간→심장으로, 지용성 양분(지방산·모노글리세리드)은 암죽관→가슴관→심장으로 이동해 순환계에 합류합니다.",
+        tip: "융털의 모세혈관과 암죽관으로 흡수되는 양분의 종류와 심장까지의 이동 경로 비교는 고등 내신·수능 핵심 출제 포인트입니다.",
+        askPrompt: "소장 융털에서 수용성 양분과 지용성 양분이 흡수되어 심장까지 이동하는 경로 차이를 설명해 주세요."
+      },
+      large_intestine: {
+        name: "대장",
+        sys: "digestive",
+        builtinPreset: "integrated",
+        summary: [
+          "소화 효소가 분비되지 않으며, 소장에서 흡수되지 않고 남은 찌꺼기에서 주로 물을 재흡수합니다.",
+          "대장균 등의 장내 세균이 일부 비타민(비타민 K 등)을 합성하고 남은 물질은 대변으로 항문을 통해 배출됩니다."
+        ],
+        interaction: "체내 수분 균형에 기여하지만, 대변은 소화·흡수되지 않은 찌꺼기이므로 세포호흡 노폐물을 내보내는 배설계와는 구분됩니다.",
+        tip: "핵심 오개념 주의! 대변을 몸 밖으로 내보내는 것은 '배설'이 아니라 소화계의 '배출'입니다.",
+        askPrompt: "대장에서 대변이 나가는 '배출'과 콩팥에서 오줌이 나가는 '배설'이 생명과학적으로 어떻게 다른지 설명해 주세요."
+      },
+      heart: {
+        name: "심장",
+        sys: "circulatory",
+        builtinPreset: "integrated",
+        summary: [
+          "2심방 2심실 구조이며, 심방과 심실 사이 및 심실과 동맥 사이에 판막이 있어 혈액의 역류를 막습니다.",
+          "좌심실은 온몸으로 혈액을 보내야 하므로 근육 벽이 가장 두껍습니다."
+        ],
+        interaction: "폐순환(우심실→폐동맥→폐→폐정맥→좌심방)과 체순환(좌심실→대동맥→온몸→대정맥→우심방)을 구동해 소화계·호흡계·배설계·조직 세포를 하나로 연결하는 중심 펌프입니다.",
+        tip: "폐동맥에는 이산화탄소가 많은 정맥혈이, 폐정맥에는 산소가 많은 동맥혈이 흐릅니다. (혈관 이름과 혈액 종류를 혼동하지 마세요!)",
+        askPrompt: "심장의 폐순환과 체순환 경로를 따라 동맥혈과 정맥혈이 바뀌는 지점을 설명해 주세요."
+      },
+      vessels: {
+        name: "혈관 (동맥·정맥·모세혈관)",
+        sys: "circulatory",
+        builtinPreset: "gas",
+        summary: [
+          "동맥: 심장에서 나가는 혈관, 혈압이 높아 벽이 두껍고 탄력성이 큽니다.",
+          "모세혈관: 한 층의 세포로 이루어져 총 단면적이 가장 넓고 혈류 속도가 가장 느려 물질 교환에 유리합니다.",
+          "정맥: 심장으로 들어오는 혈관, 혈압이 낮아 역류 방지용 판막이 있습니다."
+        ],
+        interaction: "소장(영양소), 폐포(O₂/CO₂), 조직 세포(물질 교환), 콩팥(요소 여과) 모든 접점에서 모세혈관을 통해 물질 교환이 일어납니다.",
+        tip: "혈압은 동맥 > 모세혈관 > 정맥 순이지만, 혈류 속도는 총 단면적이 가장 넓은 모세혈관이 가장 느립니다.",
+        askPrompt: "동맥, 모세혈관, 정맥의 혈압·총 단면적·혈류 속도 관계를 물질 교환 기능과 연결해 설명해 주세요."
+      },
+      lungs: {
+        name: "폐와 폐포",
+        sys: "respiratory",
+        builtinPreset: "gas",
+        summary: [
+          "폐는 근육이 없어 갈비뼈와 횡격막(가로막)의 움직임에 따른 흉강 부피·압력 변화로 호흡 운동이 일어납니다.",
+          "수억 개의 폐포로 표면적을 넓히고, 폐포와 모세혈관 사이에서 기체 분압 차에 의한 확산(ATP 미소비)으로 외호흡이 일어납니다."
+        ],
+        interaction: "흡수한 산소(O₂)를 순환계 혈액에 실어 조직 세포의 세포호흡에 공급하고, 세포호흡 산물인 이산화탄소(CO₂)와 수증기를 체외로 내보냅니다.",
+        tip: "기체 교환은 능동 수송이 아니라 분압이 높은 곳에서 낮은 곳으로 이동하는 단순 확산입니다.",
+        askPrompt: "폐포와 조직 세포에서 산소와 이산화탄소가 분압 차에 의해 확산되는 원리를 설명해 주세요."
+      },
+      kidney: {
+        name: "콩팥 (네프론)",
+        sys: "excretory",
+        builtinPreset: "nephron",
+        summary: [
+          "구조적·기능적 단위인 네프론(사구체 + 보먼주머니 + 세뇨관)에서 여과 → 재흡수 → 분비 과정을 거쳐 오줌을 생성합니다.",
+          "여과: 혈압 차로 물·포도당·아미노산·요소 등 저분자 물질이 보먼주머니로 이동(혈구·단백질 제외).",
+          "재흡수: 포도당·아미노산 100% 능동수송, 물·무기염류 선택적 재흡수. 분비: 여과되지 않은 노폐물을 세뇨관으로 능동수송."
+        ],
+        interaction: "순환계 콩팥 동맥으로 들어온 혈액에서 간이 합성한 요소와 과잉 수분·무기염류를 걸러내어 체액의 삼투압과 항상성을 유지합니다.",
+        tip: "정상인의 오줌에 포도당과 단백질이 없는 이유는 다릅니다! 단백질은 '여과되지 않아서', 포도당은 '여과 후 100% 재흡수되어서'입니다.",
+        askPrompt: "네프론의 여과·재흡수·분비 과정에서 단백질과 포도당이 오줌으로 나오지 않는 이유를 비교해 주세요."
+      },
+      bladder: {
+        name: "방광",
+        sys: "excretory",
+        builtinPreset: "nephron",
+        summary: [
+          "콩팥에서 만들어진 오줌이 오줌관(수뇨관)을 따라 내려와 일시적으로 저장되는 주머니 모양의 기관입니다.",
+          "일정량 이상 차면 신축성 있는 근육벽의 수축과 요도를 통해 몸 밖으로 배설됩니다."
+        ],
+        interaction: "콩팥에서 최종 농축·생성된 오줌을 보관했다가 배출함으로써 배설계의 최종 단계를 마무리합니다.",
+        tip: "오줌의 성분 조절(재흡수·분비)은 콩팥의 세뇨관과 집합관에서 끝나며, 방광은 저장과 배출을 담당합니다.",
+        askPrompt: "콩팥에서 생성된 오줌이 방광을 거쳐 배설되는 경로와 항이뇨호르몬(ADH)에 따른 오줌량 변화를 알려주세요."
+      }
+    };
+
+    const SYSTEM_LIST = ["digestive", "circulatory", "respiratory", "excretory"];
+    const ORGAN_KEYWORDS = {
+      mouth: ["입", "식도", "아밀레이스", "침샘"],
+      stomach: ["위액", "펩신", "염산", "위벽", "위에서"],
+      liver: ["간문맥", "쓸개즙", "암모니아", "요소 합성", "간에서"],
+      pancreas: ["이자", "트립신", "라이페이스", "인슐린", "글루카곤"],
+      small_intestine: ["소장", "융털", "암죽관", "지용성", "수용성 양분"],
+      large_intestine: ["대장", "대변", "배출"],
+      heart: ["심장", "심방", "심실", "판막", "폐순환", "체순환", "심박"],
+      vessels: ["혈관", "동맥", "정맥", "모세혈관", "혈압", "정맥혈"],
+      lungs: ["폐포", "호흡", "횡격막", "외호흡", "내호흡", "산소", "이산화탄소", "기체 교환", "날숨"],
+      kidney: ["콩팥", "신장", "네프론", "사구체", "보먼주머니", "세뇨관", "여과", "재흡수", "분비", "배설", "항이뇨", "ADH"],
+      bladder: ["방광", "오줌관", "요도"]
+    };
+
+    /* =========================================================
+       2. STATE & UI REFERENCES
+       ========================================================= */
+    let currentTab = "explorer";
+    let currentCategory = "all";
+    let selectedOrganId = "heart";
+    let aiHighlightedOrgans = [];
+    let currentPreset = "integrated";
+    let simPlaying = true;
+    let chatMode = "chat"; // "chat" (1 API call + RAG) or "automatic" (agent tools)
+    let lastSimTopic = "";
+    let lastSimHtml = "";
+    let lastBotContext = "";
+    let sending = false;
+    const simCache = new Map();
+    const attachments = [];
+    const sessionId = getSessionId();
+
+    const statusBadge = document.getElementById("statusBadge");
+    const modelBadge = document.getElementById("modelBadge");
+    const leftSubBadge = document.getElementById("leftSubBadge");
+    const organChipsEl = document.getElementById("organChips");
+    const organCardEl = document.getElementById("organCard");
+    const syncBannerEl = document.getElementById("syncBanner");
+    const syncTextEl = document.getElementById("syncText");
+    const modeHintText = document.getElementById("modeHintText");
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const attachBtn = document.getElementById("attachBtn");
+    const fileInput = document.getElementById("fileInput");
+    const attachBar = document.getElementById("attachBar");
+
+    const aiSimInput = document.getElementById("customSimInput");
+    const aiSimBtn = document.getElementById("customSimBtn");
+    const aiSimStatusText = document.getElementById("aiSimStatusText");
+    const aiSimFrame = document.getElementById("aiSimFrame");
+    const aiSimEmpty = document.getElementById("aiSimEmpty");
+    const aiSimSpinner = document.getElementById("aiSimSpinner");
+    const aiSimEmptyTitle = document.getElementById("aiSimEmptyTitle");
+    const aiSimEmptyDesc = document.getElementById("aiSimEmptyDesc");
+    const regenSimBtn = document.getElementById("regenSimBtn");
+    const saveSimBtn = document.getElementById("saveSimBtn");
+
+    /* =========================================================
+       3. CHAT MODE SWITCHER (FREE-TIER RATE LIMIT PROTECTION)
+       ========================================================= */
+    document.querySelectorAll("#chatModeSwitch .mode-opt").forEach((btn) => {
+      btn.addEventListener("click", () => setChatMode(btn.dataset.mode));
+    });
+
+    function setChatMode(mode) {
+      chatMode = mode === "automatic" ? "automatic" : "chat";
+      document.querySelectorAll("#chatModeSwitch .mode-opt").forEach((b) =>
+        b.classList.toggle("active", b.dataset.mode === chatMode)
+      );
+      if (chatMode === "chat") {
+        modeHintText.textContent =
+          "⚡ 절약 채팅(RAG) 모드: 업로드 논문 검색 포함, 질문당 API 1회 호출 (무료 한도 보호)";
+      } else {
+        modeHintText.textContent =
+          "🤖 에이전트(도구) 모드: RAG + 웹검색 + OpenAlex 자동 사용 (API 2~4회 호출 · 에이전트 모델 설정 필요)";
+      }
+    }
+
+    /* =========================================================
+       4. TABS, CATEGORIES & SVG EXPLORER
+       ========================================================= */
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.tab === tab)
+      );
+      document.querySelectorAll(".tab-pane").forEach((p) =>
+        p.classList.toggle("active", p.id === `pane-${tab}`)
+      );
+      if (tab === "explorer") leftSubBadge.textContent = "4대 기관계 탐색";
+      if (tab === "builtin") {
+        leftSubBadge.textContent = "내장 상호작용 시뮬레이터";
+        resizeCanvas();
+      }
+      if (tab === "aisim") leftSubBadge.textContent = "Gemini 4 Hydrogen 실시간 생성";
+    }
+
+    document.querySelectorAll("#catGroup .cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        aiHighlightedOrgans = [];
+        syncBannerEl.classList.remove("show");
+        setCategory(btn.dataset.sys);
+      });
+    });
+
+    function setCategory(sys) {
+      currentCategory = sys;
+      document.querySelectorAll("#catGroup .cat-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.sys === sys)
+      );
+      if (sys !== "all" && ORGANS[selectedOrganId]?.sys !== sys) {
+        const first = Object.keys(ORGANS).find((id) => ORGANS[id].sys === sys);
+        if (first) selectedOrganId = first;
+      }
+      renderExplorer();
+    }
+
+    document.querySelectorAll(".organ-group").forEach((g) => {
+      g.addEventListener("click", () => {
+        aiHighlightedOrgans = [];
+        syncBannerEl.classList.remove("show");
+        selectOrgan(g.dataset.organ);
+      });
+    });
+
+    function selectOrgan(organId) {
+      if (!ORGANS[organId]) return;
+      selectedOrganId = organId;
+      renderExplorer();
+    }
+
+    function applyVisualSync(systems, organs) {
+      const validOrgans = organs.filter((id) => ORGANS[id]);
+      const validSystems = systems.filter((s) => SYSTEM_LIST.includes(s));
+      if (!validOrgans.length && !validSystems.length) return;
+
+      aiHighlightedOrgans = validOrgans;
+      if (validOrgans.length) {
+        selectedOrganId = validOrgans[0];
+      } else if (validSystems.length) {
+        const match = Object.keys(ORGANS).find((id) => ORGANS[id].sys === validSystems[0]);
+        if (match) selectedOrganId = match;
+      }
+
+      if (validSystems.length === 1) {
+        currentCategory = validSystems[0];
+      } else {
+        currentCategory = "all";
+      }
+      document.querySelectorAll("#catGroup .cat-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.sys === currentCategory)
+      );
+
+      const sysLabel = validSystems.map((s) => SYSTEM_NAMES[s]).join(" · ");
+      const orgLabel = validOrgans.map((o) => ORGANS[o].name).join(", ");
+      syncTextEl.textContent = `🔗 AI 답변 연동: ${[sysLabel, orgLabel ? `(${orgLabel})` : ""].filter(Boolean).join(" ")} 강조 중`;
+      syncBannerEl.classList.add("show");
+      renderExplorer();
+    }
+
+    function clearVisualSync() {
+      aiHighlightedOrgans = [];
+      syncBannerEl.classList.remove("show");
+      setCategory("all");
+    }
+
+    function renderExplorer() {
+      document.querySelectorAll(".organ-group").forEach((g) => {
+        const id = g.dataset.organ;
+        const sys = g.dataset.sys;
+        const isAiActive = aiHighlightedOrgans.includes(id);
+        const isSelected = id === selectedOrganId || isAiActive;
+        const dimmed =
+          aiHighlightedOrgans.length > 0
+            ? !isAiActive
+            : currentCategory !== "all" && sys !== currentCategory;
+        g.classList.toggle("selected", isSelected);
+        g.classList.toggle("dimmed", dimmed);
+      });
+
+      organChipsEl.innerHTML = "";
+      Object.entries(ORGANS).forEach(([id, info]) => {
+        if (currentCategory !== "all" && info.sys !== currentCategory) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "organ-chip" + (id === selectedOrganId ? " active" : "");
+        btn.dataset.sys = info.sys;
+        btn.textContent = info.name;
+        btn.addEventListener("click", () => {
+          aiHighlightedOrgans = [];
+          syncBannerEl.classList.remove("show");
+          selectOrgan(id);
+        });
+        organChipsEl.appendChild(btn);
+      });
+
+      const o = ORGANS[selectedOrganId];
+      if (!o) return;
+      organCardEl.innerHTML = `
+        <div class="organ-title-row">
+          <h3>${o.name}</h3>
+          <span class="sys-pill ${o.sys}">${SYSTEM_NAMES[o.sys]}</span>
+        </div>
+        <div class="info-block">
+          <h4>📌 구조와 핵심 기능 (생명과학Ⅰ)</h4>
+          <ul>${o.summary.map((line) => `<li>${line}</li>`).join("")}</ul>
+        </div>
+        <div class="info-block">
+          <h4>🔗 다른 기관계와의 상호작용</h4>
+          <p>${o.interaction}</p>
+        </div>
+        <div class="tip-block">
+          <strong>⚠️ 개념 체크:</strong> ${o.tip}
+        </div>
+        <div class="card-actions">
+          <button class="btn-primary" type="button" id="askOrganBtn">💬 AI에게 질문하기</button>
+          <button class="btn-secondary" type="button" id="simOrganBtn">⚙️ 내장 시뮬레이션</button>
+          <button class="btn-secondary" type="button" id="aiSimOrganBtn">✨ AI 맞춤 시뮬레이션</button>
+        </div>
+      `;
+
+      document.getElementById("askOrganBtn").addEventListener("click", () => {
+        sendMessageText(o.askPrompt);
+      });
+      document.getElementById("simOrganBtn").addEventListener("click", () => {
+        openBuiltinPreset(o.builtinPreset);
+      });
+      document.getElementById("aiSimOrganBtn").addEventListener("click", () => {
+        requestAiSimulation(`${o.name}의 구조와 다른 기관계와의 물질 교환 상호작용`, false);
+      });
+    }
+
+    function openBuiltinPreset(preset) {
+      currentPreset = preset;
+      document.querySelectorAll("#presetButtons .cat-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.preset === preset)
+      );
+      switchTab("builtin");
+      setupBuiltinControls();
+    }
+
+    /* =========================================================
+       5. BUILT-IN HIGH-SCHOOL INTERACTIVE CANVAS SIMULATOR (3 MODES)
+       ========================================================= */
+    const canvas = document.getElementById("builtinCanvas");
+    const ctx = canvas.getContext("2d");
+    const telemetryEl = document.getElementById("simTelemetry");
+    const controlsEl = document.getElementById("simControls");
+    const togglePlayBtn = document.getElementById("togglePlayBtn");
+
+    const simState = {
+      exercise: 45,
+      intake: 60,
+      ventilation: 55,
+      metabolism: 50,
+      bloodPressure: 60,
+      adh: 50,
+      t: 0,
+    };
+
+    document.querySelectorAll("#presetButtons .cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openBuiltinPreset(btn.dataset.preset));
+    });
+
+    togglePlayBtn.addEventListener("click", () => {
+      simPlaying = !simPlaying;
+      togglePlayBtn.textContent = simPlaying ? "⏸ 일시정지" : "▶ 재생";
+    });
+
+    function setupBuiltinControls() {
+      if (currentPreset === "integrated") {
+        controlsEl.innerHTML = `
+          <div class="slider-item">
+            <label><span>🏃 운동 강도 (세포호흡 요구량)</span><span id="valExercise">${simState.exercise}%</span></label>
+            <input type="range" min="10" max="100" value="${simState.exercise}" id="slExercise">
+          </div>
+          <div class="slider-item">
+            <label><span>🍱 영양소 섭취량 (소화계 공급)</span><span id="valIntake">${simState.intake}%</span></label>
+            <input type="range" min="20" max="100" value="${simState.intake}" id="slIntake">
+          </div>
+        `;
+        document.getElementById("slExercise").addEventListener("input", (e) => {
+          simState.exercise = Number(e.target.value);
+          document.getElementById("valExercise").textContent = `${simState.exercise}%`;
+        });
+        document.getElementById("slIntake").addEventListener("input", (e) => {
+          simState.intake = Number(e.target.value);
+          document.getElementById("valIntake").textContent = `${simState.intake}%`;
+        });
+      } else if (currentPreset === "gas") {
+        controlsEl.innerHTML = `
+          <div class="slider-item">
+            <label><span>🫁 폐 환기량 (호흡수·깊이)</span><span id="valVent">${simState.ventilation}%</span></label>
+            <input type="range" min="20" max="100" value="${simState.ventilation}" id="slVent">
+          </div>
+          <div class="slider-item">
+            <label><span>🔥 조직 세포 호흡 속도</span><span id="valMeta">${simState.metabolism}%</span></label>
+            <input type="range" min="20" max="100" value="${simState.metabolism}" id="slMeta">
+          </div>
+        `;
+        document.getElementById("slVent").addEventListener("input", (e) => {
+          simState.ventilation = Number(e.target.value);
+          document.getElementById("valVent").textContent = `${simState.ventilation}%`;
+        });
+        document.getElementById("slMeta").addEventListener("input", (e) => {
+          simState.metabolism = Number(e.target.value);
+          document.getElementById("valMeta").textContent = `${simState.metabolism}%`;
+        });
+      } else {
+        controlsEl.innerHTML = `
+          <div class="slider-item">
+            <label><span>🩸 사구체 여과 혈압</span><span id="valBp">${simState.bloodPressure}%</span></label>
+            <input type="range" min="20" max="100" value="${simState.bloodPressure}" id="slBp">
+          </div>
+          <div class="slider-item">
+            <label><span>💧 항이뇨호르몬(ADH) 분비량</span><span id="valAdh">${simState.adh}%</span></label>
+            <input type="range" min="0" max="100" value="${simState.adh}" id="slAdh">
+          </div>
+        `;
+        document.getElementById("slBp").addEventListener("input", (e) => {
+          simState.bloodPressure = Number(e.target.value);
+          document.getElementById("valBp").textContent = `${simState.bloodPressure}%`;
+        });
+        document.getElementById("slAdh").addEventListener("input", (e) => {
+          simState.adh = Number(e.target.value);
+          document.getElementById("valAdh").textContent = `${simState.adh}%`;
+        });
+      }
+      updateTelemetry();
+    }
+
+    function updateTelemetry() {
+      if (currentPreset === "integrated") {
+        const bpm = Math.round(62 + simState.exercise * 1.15);
+        const rr = Math.round(12 + simState.exercise * 0.28);
+        const atp = Math.round(simState.exercise * 0.65 + simState.intake * 0.35);
+        const urea = (0.8 + (simState.exercise * 0.4 + simState.intake * 0.6) * 0.025).toFixed(1);
+        telemetryEl.innerHTML = `
+          <div class="metric-box"><span>심박수 (순환계)</span><strong>${bpm} 회/분</strong></div>
+          <div class="metric-box"><span>호흡수 (호흡계)</span><strong>${rr} 회/분</strong></div>
+          <div class="metric-box"><span>세포호흡 ATP 지수</span><strong>${atp} / 100</strong></div>
+          <div class="metric-box"><span>요소 생성·배설 속도</span><strong>${urea} g/h</strong></div>
+        `;
+      } else if (currentPreset === "gas") {
+        const alvO2 = Math.round(88 + simState.ventilation * 0.18);
+        const tisO2 = Math.max(18, Math.round(48 - simState.metabolism * 0.25));
+        const tisCO2 = Math.round(44 + simState.metabolism * 0.14);
+        const alvCO2 = Math.max(30, Math.round(46 - simState.ventilation * 0.12));
+        telemetryEl.innerHTML = `
+          <div class="metric-box"><span>폐포 O₂ 분압</span><strong>${alvO2} mmHg</strong></div>
+          <div class="metric-box"><span>조직 세포 O₂ 분압</span><strong>${tisO2} mmHg</strong></div>
+          <div class="metric-box"><span>조직 세포 CO₂ 분압</span><strong>${tisCO2} mmHg</strong></div>
+          <div class="metric-box"><span>폐포 CO₂ 분압</span><strong>${alvCO2} mmHg</strong></div>
+        `;
+      } else {
+        const gfr = Math.round(75 + simState.bloodPressure * 0.85);
+        const waterReab = Math.round(86 + simState.adh * 0.13);
+        const urineVol = Math.max(0.4, (2.8 - simState.adh * 0.022) * (gfr / 125)).toFixed(2);
+        const osm = Math.round(250 + simState.adh * 8.5);
+        telemetryEl.innerHTML = `
+          <div class="metric-box"><span>사구체 여과율</span><strong>${gfr} mL/분</strong></div>
+          <div class="metric-box"><span>포도당 재흡수율</span><strong>100% (능동수송)</strong></div>
+          <div class="metric-box"><span>수분 재흡수율</span><strong>${waterReab}%</strong></div>
+          <div class="metric-box"><span>오줌 생성량 · 삼투압</span><strong>${urineVol} L/일 · ${osm}</strong></div>
+        `;
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", () => {
+      if (currentTab === "builtin") resizeCanvas();
+    });
+
+    function drawBox(x, y, w, h, title, sub, fill, stroke) {
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(title, x + w / 2, y + 23);
+      if (sub) {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(sub, x + w / 2, y + 41);
+      }
+      ctx.restore();
+    }
+
+    function drawFlowParticles(x1, y1, x2, y2, count, speed, color, label) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.3;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < count; i++) {
+        const p = (simState.t * speed + i / count) % 1;
+        const px = x1 + (x2 - x1) * p;
+        const py = y1 + (y2 - y1) * p;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (label) {
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, mx, my - 8);
+      }
+      ctx.restore();
+    }
+
+    function renderIntegrated(W, H) {
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const bw = Math.min(148, W * 0.23);
+      const bh = 56;
+      const speedBase = 0.16 + simState.exercise * 0.0045;
+      const nutCount = Math.max(2, Math.round(simState.intake / 20));
+      const gasCount = Math.max(2, Math.round(simState.exercise / 18));
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("● 포도당·아미노산(노랑)   ● 산소 O₂(하늘)   ● 이산화탄소 CO₂(회색)   ● 요소(보라)", 14, 22);
+
+      const dig = { x: W * 0.05, y: cy - bh / 2 };
+      const resp = { x: cx - bw / 2, y: H * 0.1 };
+      const circ = { x: cx - bw / 2, y: cy - bh / 2 };
+      const exc = { x: cx - bw / 2, y: H * 0.78 };
+      const cell = { x: W * 0.95 - bw, y: cy - bh / 2 };
+
+      drawFlowParticles(dig.x + bw, dig.y + bh / 2, circ.x, circ.y + bh / 2, nutCount, speedBase * 0.85, "#fbbf24", "포도당·아미노산");
+      drawFlowParticles(resp.x + bw * 0.33, resp.y + bh, circ.x + bw * 0.33, circ.y, gasCount, speedBase, "#38bdf8", "O₂ 흡수");
+      drawFlowParticles(circ.x + bw * 0.67, circ.y, resp.x + bw * 0.67, resp.y + bh, gasCount, speedBase, "#94a3b8", "CO₂ 배출");
+      drawFlowParticles(circ.x + bw, circ.y + bh * 0.3, cell.x, cell.y + bh * 0.3, gasCount, speedBase, "#38bdf8", "O₂ + 영양소");
+      drawFlowParticles(circ.x + bw, circ.y + bh * 0.45, cell.x, cell.y + bh * 0.45, nutCount, speedBase * 0.95, "#fbbf24", "");
+      drawFlowParticles(cell.x, cell.y + bh * 0.72, circ.x + bw, circ.y + bh * 0.72, gasCount, speedBase, "#94a3b8", "CO₂ · NH₃(→요소)");
+      drawFlowParticles(circ.x + bw / 2, circ.y + bh, exc.x + bw / 2, exc.y, Math.max(2, Math.round((simState.exercise + simState.intake) / 40)), speedBase * 0.75, "#a78bfa", "요소 · 여분의 물");
+
+      const pulse = 1 + Math.sin(simState.t * (3.5 + simState.exercise * 0.08)) * 0.04;
+      ctx.save();
+      ctx.translate(circ.x + bw / 2, circ.y + bh / 2);
+      ctx.scale(pulse, pulse);
+      ctx.translate(-(circ.x + bw / 2), -(circ.y + bh / 2));
+      drawBox(circ.x, circ.y, bw, bh, "❤️ 순환계 (심장·혈관)", "물질 운반 허브", "#7f1d1d", "#ef4444");
+      ctx.restore();
+
+      drawBox(dig.x, dig.y, bw, bh, "🍽️ 소화계", "소화·영양소 흡수", "#78350f", "#f59e0b");
+      drawBox(resp.x, resp.y, bw, bh, "🫁 호흡계 (폐포)", "O₂ 흡수 / CO₂ 배출", "#0c4a6e", "#38bdf8");
+      drawBox(exc.x, exc.y, bw, bh, "🟣 배설계 (콩팥)", "요소·물 오줌 배설", "#4c1d95", "#a78bfa");
+      drawBox(cell.x, cell.y, bw, bh, "⚡ 조직 세포", "세포호흡 → ATP 생성", "#064e3b", "#10b981");
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("세포호흡: 포도당(소화계) + O₂(호흡계) → CO₂(호흡계) + H₂O + 에너지(ATP)  |  단백질 분해 → 암모니아 → 간(요소) → 콩팥(배설계)", cx, H - 12);
+    }
+
+    function renderGasExchange(W, H) {
+      const alvO2 = Math.round(88 + simState.ventilation * 0.18);
+      const tisO2 = Math.max(18, Math.round(48 - simState.metabolism * 0.25));
+      const tisCO2 = Math.round(44 + simState.metabolism * 0.14);
+      const alvCO2 = Math.max(30, Math.round(46 - simState.ventilation * 0.12));
+
+      const leftX = W * 0.08;
+      const rightX = W * 0.68;
+      const bw = W * 0.24;
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("기체는 항상 분압이 높은 곳 → 낮은 곳으로 단순 확산(ATP 미소비)합니다", W / 2, 24);
+
+      drawBox(leftX, H * 0.18, bw, H * 0.62, "🫁 폐포 (외호흡)", `PO₂ ${alvO2} / PCO₂ ${alvCO2}`, "#0c4a6e", "#38bdf8");
+      drawBox(rightX, H * 0.18, bw, H * 0.62, "🔥 조직 세포 (내호흡)", `PO₂ ${tisO2} / PCO₂ ${tisCO2}`, "#064e3b", "#10b981");
+
+      const capStart = leftX + bw + 8;
+      const capEnd = rightX - 8;
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 22;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(capStart, H * 0.34);
+      ctx.lineTo(capEnd, H * 0.34);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#3b82f6";
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(capEnd, H * 0.68);
+      ctx.lineTo(capStart, H * 0.68);
+      ctx.stroke();
+
+      const o2Speed = 0.18 + simState.ventilation * 0.004;
+      const co2Speed = 0.18 + simState.metabolism * 0.004;
+
+      drawFlowParticles(capStart, H * 0.34, capEnd, H * 0.34, 6, o2Speed, "#e0f2fe", "동맥혈 (산소 풍부 · HbO₂)");
+      drawFlowParticles(capEnd, H * 0.68, capStart, H * 0.68, 6, co2Speed, "#cbd5e1", "정맥혈 (CO₂ 풍부 · HCO₃⁻)");
+
+      drawFlowParticles(leftX + bw * 0.75, H * 0.34, capStart + 18, H * 0.34, 3, o2Speed, "#38bdf8", "O₂ 확산 →");
+      drawFlowParticles(capStart + 18, H * 0.68, leftX + bw * 0.75, H * 0.68, 3, co2Speed, "#cbd5e1", "← CO₂ 확산");
+
+      drawFlowParticles(capEnd - 18, H * 0.34, rightX + bw * 0.25, H * 0.34, 3, o2Speed, "#38bdf8", "O₂ 확산 →");
+      drawFlowParticles(rightX + bw * 0.25, H * 0.68, capEnd - 18, H * 0.68, 3, co2Speed, "#cbd5e1", "← CO₂ 확산");
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`외호흡 확산 기울기 ΔPO₂ = ${Math.max(10, alvO2 - 40)} mmHg   |   내호흡 확산 기울기 ΔPO₂ = ${Math.max(10, alvO2 - tisO2)} mmHg`, W / 2, H - 14);
+    }
+
+    function renderNephron(W, H) {
+      const filtSpeed = 0.15 + simState.bloodPressure * 0.004;
+      const adhFactor = simState.adh / 100;
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "11.5px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("● 적혈구·단백질(여과 안됨)   ● 포도당(100% 재흡수)   ● 물(ADH 비례 재흡수)   ● 요소(배설)", 14, 22);
+
+      drawBox(W * 0.04, H * 0.22, W * 0.24, H * 0.48, "사구체 · 보먼주머니", "① 혈압 차 여과", "#4c1d95", "#a78bfa");
+      drawBox(W * 0.36, H * 0.22, W * 0.32, H * 0.25, "세뇨관 (원뇨 이동)", "② 재흡수 · ③ 분비", "#78350f", "#f59e0b");
+      drawBox(W * 0.36, H * 0.58, W * 0.32, H * 0.24, "세뇨관 모세혈관", "필요 물질 혈액 복귀", "#7f1d1d", "#ef4444");
+      drawBox(W * 0.75, H * 0.22, W * 0.21, H * 0.6, "집합관 → 방광", `오줌 생성 (ADH ${simState.adh}%)`, "#1e3a8a", "#60a5fa");
+
+      drawFlowParticles(W * 0.28, H * 0.34, W * 0.36, H * 0.34, 4, filtSpeed, "#fbbf24", "여과");
+      drawFlowParticles(W * 0.28, H * 0.38, W * 0.36, H * 0.38, 4, filtSpeed, "#38bdf8", "");
+      drawFlowParticles(W * 0.28, H * 0.42, W * 0.36, H * 0.42, 3, filtSpeed, "#c084fc", "");
+
+      drawFlowParticles(W * 0.28, H * 0.64, W * 0.36, H * 0.68, 4, filtSpeed * 0.9, "#ef4444", "단백질·혈구(비여과)");
+      drawFlowParticles(W * 0.44, H * 0.47, W * 0.44, H * 0.58, 4, 0.32, "#fbbf24", "포도당 100% 재흡수");
+
+      const waterCount = Math.max(1, Math.round(1 + adhFactor * 5));
+      drawFlowParticles(W * 0.56, H * 0.47, W * 0.56, H * 0.58, waterCount, 0.2 + adhFactor * 0.25, "#38bdf8", "수분 재흡수(ADH↑)");
+      drawFlowParticles(W * 0.64, H * 0.58, W * 0.64, H * 0.47, 2, 0.22, "#c084fc", "노폐물 분비");
+
+      const urineWater = Math.max(1, Math.round(6 - adhFactor * 4));
+      drawFlowParticles(W * 0.68, H * 0.34, W * 0.75, H * 0.34, 4, filtSpeed * 0.85, "#c084fc", "요소+물");
+      drawFlowParticles(W * 0.68, H * 0.39, W * 0.75, H * 0.39, urineWater, filtSpeed * 0.85, "#38bdf8", "");
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ADH 분비가 증가하면 수분 재흡수가 촉진되어 오줌량은 감소하고 오줌 삼투압은 높아집니다.", W / 2, H - 12);
+    }
+
+    let lastFrameTime = performance.now();
+    function animateBuiltin(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (currentTab === "builtin") {
+        if (simPlaying) simState.t += dt;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          if (Math.abs(canvas.width - rect.width * (window.devicePixelRatio || 1)) > 2) {
+            resizeCanvas();
+          }
+          ctx.clearRect(0, 0, rect.width, rect.height);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, rect.width, rect.height);
+
+          if (currentPreset === "integrated") renderIntegrated(rect.width, rect.height);
+          else if (currentPreset === "gas") renderGasExchange(rect.width, rect.height);
+          else renderNephron(rect.width, rect.height);
+
+          updateTelemetry();
+        }
+      }
+      requestAnimationFrame(animateBuiltin);
+    }
+
+    /* =========================================================
+       6. LIVE AI SIMULATION (GEMINI 4 HYDROGEN + CACHING)
+       ========================================================= */
+    aiSimBtn.addEventListener("click", () => {
+      const topic = aiSimInput.value.trim();
+      if (!topic) return;
+      requestAiSimulation(topic, false);
+    });
+
+    aiSimInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        aiSimBtn.click();
+      }
+    });
+
+    regenSimBtn.addEventListener("click", () => {
+      if (lastSimTopic) requestAiSimulation(lastSimTopic, true);
+    });
+
+    saveSimBtn.addEventListener("click", () => {
+      if (!lastSimHtml) return;
+      const blob = new Blob([lastSimHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(lastSimTopic || "organ-simulation").replace(/[\\/:*?"<>|]/g, "_")}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function requestAiSimulation(topic, forceRegen = false) {
+      lastSimTopic = topic;
+      aiSimInput.value = topic;
+      switchTab("aisim");
+
+      // Use cached HTML if already generated (protects free-tier API quota)
+      if (!forceRegen && simCache.has(topic)) {
+        lastSimHtml = simCache.get(topic);
+        aiSimFrame.srcdoc = lastSimHtml;
+        aiSimFrame.classList.add("ready");
+        aiSimEmpty.style.display = "none";
+        aiSimStatusText.textContent = `✅ 캐시에서 즉시 실행됨: ${topic}`;
+        regenSimBtn.disabled = false;
+        saveSimBtn.disabled = false;
+        return;
+      }
+
+      aiSimFrame.classList.remove("ready");
+      aiSimEmpty.style.display = "flex";
+      aiSimSpinner.style.display = "block";
+      aiSimEmptyTitle.textContent = "Gemini 4 Hydrogen이 시뮬레이션을 제작하고 있습니다…";
+      aiSimEmptyDesc.textContent = `주제: "${topic}" (약 10~25초 정도 걸릴 수 있습니다.)`;
+      aiSimStatusText.textContent = `⏳ 생성 중: ${topic}`;
+      aiSimBtn.disabled = true;
+      regenSimBtn.disabled = true;
+      saveSimBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic, context: lastBotContext }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "시뮬레이션 생성에 실패했습니다.");
+
+        lastSimHtml = data.html;
+        simCache.set(topic, data.html);
+        aiSimFrame.srcdoc = data.html;
+        aiSimFrame.classList.add("ready");
+        aiSimEmpty.style.display = "none";
+        aiSimStatusText.textContent = `✅ 실행 중: ${topic}`;
+        regenSimBtn.disabled = false;
+        saveSimBtn.disabled = false;
+      } catch (err) {
+        aiSimSpinner.style.display = "none";
+        aiSimEmptyTitle.textContent = "시뮬레이션을 불러오지 못했습니다";
+        aiSimEmptyDesc.textContent = `${err.message}`;
+        aiSimStatusText.textContent = `⚠️ 오류 발생 (내장 시뮬레이터 탭은 언제든 사용 가능)`;
+        regenSimBtn.disabled = false;
+      } finally {
+        aiSimBtn.disabled = false;
+      }
+    }
+
+    /* =========================================================
+       7. AI TUTOR CHAT + TAG PARSING + RAG SOURCES + ATTACHMENTS
+       ========================================================= */
+    document.querySelectorAll(".quick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => sendMessageText(btn.dataset.q));
+    });
+
+    attachBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      for (const file of e.target.files) {
+        if (attachments.length >= 6) break;
+        attachments.push({ id: crypto.randomUUID(), file, name: file.name, mime: file.type });
+      }
+      fileInput.value = "";
+      renderAttachments();
+    });
+
+    function renderAttachments() {
+      attachBar.innerHTML = "";
+      attachBar.classList.toggle("has-items", attachments.length > 0);
+      attachments.forEach((item) => {
+        const pill = document.createElement("span");
+        pill.className = "attach-pill";
+        pill.innerHTML = `<span>📎 ${escapeHtml(item.name)}</span>`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "×";
+        del.addEventListener("click", () => {
+          const idx = attachments.findIndex((a) => a.id === item.id);
+          if (idx >= 0) attachments.splice(idx, 1);
+          renderAttachments();
+        });
+        pill.appendChild(del);
+        attachBar.appendChild(pill);
+      });
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessageText(chatInput.value.trim());
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    async function sendMessageText(message) {
+      if (sending || (!message && !attachments.length)) return;
+      const attachSummary = attachments.length
+        ? `\n\n📎 첨부 ${attachments.length}개: ${attachments.map((a) => a.name).join(", ")}`
+        : "";
+      addUserMessage((message || "첨부 자료 분석 요청") + attachSummary);
+      chatInput.value = "";
+
+      setSending(true);
+      const pending = addBotMessage(
+        chatMode === "chat"
+          ? "RAG 자료를 검색하고 Gemini 4 Hydrogen이 답변을 준비하고 있어요…"
+          : "에이전트가 RAG·도구를 실행하고 답변을 준비하고 있어요…"
+      );
+
+      try {
+        const encodedAttachments = await Promise.all(
+          attachments.map(async (item) => ({
+            name: item.name,
+            mime: item.mime || "application/octet-stream",
+            contentString: await readAsDataUrl(item.file),
+          }))
+        );
+        attachments.length = 0;
+        renderAttachments();
+
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            sessionId,
+            mode: chatMode,
+            attachments: encodedAttachments,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "채팅 요청에 실패했습니다.");
+
+        renderBotReply(pending, data.textResponse, data.files, data.sources, message);
+        setConnectionStatus(true, "AnythingLLM 연결됨");
+      } catch (err) {
+        pending.innerHTML = `<div class="msg-md"><p>⚠️ <strong>요청 오류:</strong> ${escapeHtml(err.message)}</p><p>좌측 <b>인체 탐색</b>과 <b>통합 시뮬레이터</b> 탭은 API 한도와 무관하게 계속 사용하실 수 있습니다.</p></div>`;
+        if (/연결할 수 없습니다|API 키|slug/.test(err.message)) {
+          setConnectionStatus(false, "연결 확인 필요");
+        }
+      } finally {
+        setSending(false);
+        chatInput.focus();
+      }
+    }
+
+    function renderBotReply(el, rawText, files, sources, userQuestion) {
+      const text = String(rawText || "");
+      const visualMatch = text.match(/\[VISUAL:\s*([^\]]+)\]/i);
+      let systems = [];
+      let organs = [];
+      if (visualMatch) {
+        const parts = visualMatch[1].split("|");
+        systems = (parts[0] || "")
+          .replace(/systems?\s*:/i, "")
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
+        if (parts[1]) {
+          organs = parts[1]
+            .replace(/focus\s*:/i, "")
+            .split(",")
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+        }
+      }
+
+      const simMatch = text.match(/\[SIM_TOPIC:\s*([^\]]+)\]/i);
+      let simTopic = simMatch ? simMatch[1].trim() : "";
+
+      const cleanText = text
+        .replace(/\[VISUAL:[^\]]*\]/gi, "")
+        .replace(/\[SIM_TOPIC:[^\]]*\]/gi, "")
+        .trim();
+
+      lastBotContext = cleanText.slice(0, 500);
+
+      if (!organs.length && !systems.length) {
+        const combined = `${userQuestion} ${cleanText}`;
+        for (const [orgId, kws] of Object.entries(ORGAN_KEYWORDS)) {
+          if (kws.some((kw) => combined.includes(kw))) {
+            organs.push(orgId);
+            if (!systems.includes(ORGANS[orgId].sys)) systems.push(ORGANS[orgId].sys);
+          }
+        }
+        organs = organs.slice(0, 3);
+      }
+
+      if (organs.length || systems.length) {
+        applyVisualSync(systems, organs);
+      }
+
+      if (!simTopic && organs.length) {
+        simTopic = `${organs.map((id) => ORGANS[id].name).join("·")}의 작용과 기관계 상호작용`;
+      }
+
+      el.innerHTML = `<div class="msg-md">${renderSimpleMarkdown(cleanText)}</div>`;
+
+      // Show RAG source chips when AnythingLLM returned vector search sources
+      if (Array.isArray(sources) && sources.length) {
+        const srcWrap = document.createElement("div");
+        srcWrap.className = "rag-sources";
+        for (const s of sources) {
+          const pill = document.createElement("span");
+          pill.className = "rag-pill";
+          pill.textContent = `📚 ${s}`;
+          srcWrap.appendChild(pill);
+        }
+        el.appendChild(srcWrap);
+      }
+
+      if (simTopic) {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const simBtn = document.createElement("button");
+        simBtn.type = "button";
+        simBtn.className = "sim-trigger-btn";
+        simBtn.textContent = `🔬 시뮬레이션으로 보기: ${simTopic}`;
+        simBtn.addEventListener("click", () => requestAiSimulation(simTopic, false));
+        actions.appendChild(simBtn);
+
+        const matchedPreset = guessBuiltinPreset(`${userQuestion} ${simTopic}`);
+        const builtBtn = document.createElement("button");
+        builtBtn.type = "button";
+        builtBtn.className = "builtin-link-btn";
+        builtBtn.textContent =
+          matchedPreset === "gas"
+            ? "⚙️ 기체 교환 내장 시뮬레이터"
+            : matchedPreset === "nephron"
+              ? "⚙️ 네프론 내장 시뮬레이터"
+              : "⚙️ 4대 기관계 내장 시뮬레이터";
+        builtBtn.addEventListener("click", () => openBuiltinPreset(matchedPreset));
+        actions.appendChild(builtBtn);
+
+        el.appendChild(actions);
+      }
+
+      if (Array.isArray(files) && files.length) {
+        const fileList = document.createElement("div");
+        fileList.className = "reply-files";
+        for (const file of files) {
+          const card = document.createElement("div");
+          card.className = "reply-file";
+          card.innerHTML = `<span>📄 ${escapeHtml(file.name)}</span><a href="${escapeHtml(file.url)}" download="${escapeHtml(file.name)}">다운로드</a>`;
+          fileList.appendChild(card);
+        }
+        el.appendChild(fileList);
+      }
+
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function guessBuiltinPreset(text) {
+      if (/네프론|사구체|보먼|세뇨관|여과|재흡수|콩팥|오줌|ADH|배설/.test(text)) return "nephron";
+      if (/폐포|분압|확산|외호흡|내호흡|기체 교환|호흡|날숨/.test(text)) return "gas";
+      return "integrated";
+    }
+
+    function addUserMessage(text) {
+      const div = document.createElement("div");
+      div.className = "message user";
+      div.style.whiteSpace = "pre-wrap";
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function addBotMessage(text) {
+      const div = document.createElement("div");
+      div.className = "message bot";
+      div.innerHTML = `<div class="msg-md">${renderSimpleMarkdown(text)}</div>`;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderSimpleMarkdown(md) {
+      const lines = escapeHtml(md).split(/\r?\n/);
+      let html = "";
+      let inList = false;
+
+      const formatInline = (s) =>
+        s
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          if (inList) { html += "</ul>"; inList = false; }
+          continue;
+        }
+        if (/^[-*•]\s+/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${formatInline(line.replace(/^[-*•]\s+/, ""))}</li>`;
+          continue;
+        }
+        if (inList) { html += "</ul>"; inList = false; }
+
+        if (/^###\s+/.test(line)) {
+          html += `<h4>${formatInline(line.replace(/^###\s+/, ""))}</h4>`;
+        } else if (/^##?\s+/.test(line)) {
+          html += `<h3>${formatInline(line.replace(/^##?\s+/, ""))}</h3>`;
+        } else if (/^&gt;\s?/.test(line)) {
+          html += `<blockquote>${formatInline(line.replace(/^&gt;\s?/, ""))}</blockquote>`;
+        } else {
+          html += `<p>${formatInline(line)}</p>`;
+        }
+      }
+      if (inList) html += "</ul>";
+      return html || "<p></p>";
+    }
+
+    function readAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("파일을 읽지 못했습니다."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setSending(v) {
+      sending = v;
+      chatInput.disabled = v;
+      sendBtn.disabled = v;
+      attachBtn.disabled = v;
+    }
+
+    function setConnectionStatus(ok, text) {
+      statusBadge.textContent = text;
+      statusBadge.classList.toggle("error", !ok);
+    }
+
+    async function checkConnection() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json().catch(() => ({}));
+        if (data.defaultChatMode) setChatMode(data.defaultChatMode);
+        if (res.ok) {
+          setConnectionStatus(true, "AnythingLLM 연결됨");
+          if (data.modelName) modelBadge.textContent = data.modelName;
+        } else {
+          setConnectionStatus(false, data.error || "설정 필요");
+        }
+      } catch {
+        setConnectionStatus(false, "로컬 서버 연결 오류");
+      }
+    }
+
+    function getSessionId() {
+      const key = "organ-systems-session-v2";
+      let v = localStorage.getItem(key);
+      if (!v) {
+        v = crypto.randomUUID();
+        localStorage.setItem(key, v);
+      }
+      return v;
+    }
+
+    /* =========================================================
+       8. INITIALIZATION
+       ========================================================= */
+    addBotMessage(
+      "안녕하세요! **고등 생명과학Ⅰ 4대 기관계(Gemini 4 Hydrogen v2)** 학습 도우미입니다.\n\n- 기본값인 **절약 채팅(RAG)** 모드는 업로드한 논문 자료를 검색하면서도 질문당 API를 **1회만 호출**해 무료 한도를 보호합니다.\n- 답변에 맞춰 왼쪽 인체 도해가 자동으로 강조되며, **[🔬 시뮬레이션으로 보기]** 버튼을 누르면 실시간 시뮬레이션이 생성됩니다."
+    );
+    renderExplorer();
+    setupBuiltinControls();
+    setChatMode("chat");
+    checkConnection();
+    requestAnimationFrame(animateBuiltin);
+  </script>
+</body>
+</html>

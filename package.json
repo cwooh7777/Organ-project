@@ -1,0 +1,13 @@
+{
+  "name": "organ-systems-learning-hydrogen-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "로컬 AnythingLLM + Gemini 4 Hydrogen 기반 고등 생명과학 4대 기관계 학습 및 시뮬레이션 웹앱",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
