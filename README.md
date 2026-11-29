@@ -35,7 +35,6 @@ Docker로 실행 중인 **AnythingLLM (Gemini 4 Hydrogen 연동)**과 로컬 **N
    ANYTHINGLLM_API_KEY=발급받은_AnythingLLM_Developer_API_키
    ANYTHINGLLM_WORKSPACE_SLUG=튜터_워크스페이스_슬러그
    SIM_WORKSPACE_SLUG=
-   DEFAULT_CHAT_MODE=chat
    PORT=8765
    ```
 5. **`start.bat` 더블 클릭** → 브라우저에서 **`http://127.0.0.1:8765`** 접속
