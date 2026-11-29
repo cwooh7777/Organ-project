@@ -2,11 +2,11 @@
 
 Docker로 실행 중인 **AnythingLLM (Gemini 4 Hydrogen 연동)**과 로컬 **Node.js 서버**를 연결해 구동하는 고등학교 생명과학Ⅰ 학습 페이지입니다.
 
-## v2 (Gemini 4 Hydrogen 최적화) 주요 개선 사항
+## v2 주요 개선 사항
 
-1. **무료 API 등급(Free Tier) 호출 한도 보호 모드 기본 적용**
-   - 우측 채팅창 상단에서 **`절약 채팅(RAG)`**(질문당 API 1회 호출 + 업로드 논문 자동 검색)과 **`에이전트(도구)`**(웹검색·OpenAlex 포함)를 클릭 한 번으로 전환할 수 있습니다.
-   - 무료 API 한도 초과(429 / Quota exceeded)나 `limit: 0` 오류 발생 시 원인과 해결 방법을 한글로 정확히 안내합니다.
+1. **AnythingLLM 에이전트 채팅**
+   - 채팅은 에이전트 모드로 동작하며, RAG 문서 검색과 워크스페이스에 구성된 에이전트 도구를 활용합니다.
+   - API 한도나 모델 오류가 발생하면 설정 상태와 제공자 한도를 확인하도록 안내합니다.
 2. **Gemini 4 Hydrogen 추론(`<think>`) 출력 자동 정리**
    - 모델이 추론 과정 태그를 함께 출력하더라도 채팅 본문과 시뮬레이션 HTML 코드에서 자동으로 제거하여 화면·코드 깨짐을 방지합니다.
 3. **Windows `.env` 설정 오류 자동 방어**
@@ -54,7 +54,6 @@ ANYTHINGLLM_URL=http://${{AnythingLLM.RAILWAY_PRIVATE_DOMAIN}}:3001
 ANYTHINGLLM_API_KEY=<AnythingLLM Developer API key>
 ANYTHINGLLM_WORKSPACE_SLUG=<workspace slug>
 SIM_WORKSPACE_SLUG=<optional; defaults to the chat workspace>
-DEFAULT_CHAT_MODE=chat
 ```
 
 API 키는 Railway Variables에 비밀 값으로 입력하세요. 저장소나 코드에 키를 넣지 마세요.
