@@ -11,7 +11,7 @@ const API_KEY = (process.env.ANYTHINGLLM_API_KEY || "").trim();
 const WORKSPACE_SLUG = extractSlug(process.env.ANYTHINGLLM_WORKSPACE_SLUG || "");
 const SIM_WORKSPACE_SLUG =
   extractSlug(process.env.SIM_WORKSPACE_SLUG || "") || WORKSPACE_SLUG;
-const DEFAULT_CHAT_MODE = normalizeChatMode(process.env.DEFAULT_CHAT_MODE || "chat");
+const DEFAULT_CHAT_MODE = "automatic";
 
 const MAX_JSON_BYTES = 32 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
@@ -158,7 +158,7 @@ async function chat(request, response) {
     const body = await readJson(request);
     const attachments = normalizeAttachments(body.attachments);
     let message = typeof body.message === "string" ? body.message.trim() : "";
-    const requestedMode = normalizeChatMode(body.mode || DEFAULT_CHAT_MODE);
+    const requestedMode = "automatic";
     const sessionId =
       typeof body.sessionId === "string" && body.sessionId.trim()
         ? body.sessionId.trim().slice(0, 128)
@@ -415,10 +415,10 @@ function formatUpstreamError(status, detail) {
   if (isQuotaText(msg)) {
     const retryMatch = msg.match(/retry in\s+([0-9hms.]+)/i);
     const retryHint = retryMatch ? ` (안내 대기 시간: ${retryMatch[1]})` : "";
-    return `Gemini 4 Hydrogen 무료 API 호출 한도(분당 또는 일일 제한)에 도달했습니다.${retryHint} 20~60초 후 다시 시도하거나, 우측 상단을 [절약 채팅(RAG)] 모드로 전환해 사용해 보세요.`;
+    return `Gemini API 호출 한도(분당 또는 일일 제한)에 도달했습니다.${retryHint} 잠시 후 다시 시도하거나 AnythingLLM에 설정된 API 제공자와 요금제 한도를 확인해 주세요.`;
   }
   if (/The agent model failed to respond/i.test(msg)) {
-    return "AnythingLLM 에이전트 모델 응답에 실패했습니다. 워크스페이스 톱니바퀴 → [에이전트 구성]에서 모델을 gemini-4-hydrogen으로 저장하거나, 우측 상단을 [절약 채팅(RAG)] 모드로 전환해 보세요.";
+    return "AnythingLLM 에이전트 모델 응답에 실패했습니다. AnythingLLM의 LLM 및 워크스페이스 에이전트 모델 설정과 API 키를 확인해 주세요.";
   }
   return `AnythingLLM 오류 (HTTP ${status}): ${msg.slice(0, 220) || "알 수 없는 오류"}`;
 }
@@ -477,13 +477,6 @@ function extractSlug(raw) {
   const m = s.match(/\/workspace\/([^/?#]+)/i);
   if (m) return decodeURIComponent(m[1]).trim();
   return s.replace(/^\/+|\/+$/g, "");
-}
-
-function normalizeChatMode(raw) {
-  const v = String(raw || "").trim().toLowerCase();
-  if (v === "automatic" || v === "agent") return "automatic";
-  if (v === "query") return "query";
-  return "chat";
 }
 
 function normalizeAttachments(raw) {
@@ -1111,6 +1104,6 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("=========================================================");
   console.log("  인체 4대 기관계 AI 학습 페이지 (Gemini 4 Hydrogen v2)");
   console.log(`  브라우저 접속 주소: http://127.0.0.1:${PORT}`);
-  console.log(`  기본 채팅 모드: ${DEFAULT_CHAT_MODE === "chat" ? "절약 채팅(RAG 1회 호출)" : "에이전트(RAG+도구)"}`);
+  console.log("  채팅 모드: AnythingLLM 에이전트 (RAG + 도구)");
   console.log("=========================================================");
 });
