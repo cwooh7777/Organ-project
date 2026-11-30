@@ -1173,7 +1173,7 @@
           <button class="quick-btn" type="button" data-q="정맥혈은 왜 파란색으로 그려지나요? 실제 혈액의 색과 함께 설명해 주세요.">정맥혈 파란색 오개념</button>
           <button class="quick-btn" type="button" data-q="격렬하게 운동할 때 소화계, 순환계, 호흡계, 배설계는 어떻게 통합적으로 작용하나요?">운동 시 4대 기관계 상호작용</button>
           <button class="quick-btn" type="button" data-q="소장에서 흡수된 양분은 혈액을 통해 어떻게 온몸으로 이동하나요?">소장 융털 양분 흡수 경로</button>
-          <button class="quick-btn" type="button" data-q="콩팥은 혈액에서 필요한 물질을 다시 흡수하고 오줌을 어떻게 만드나요?">네프론 재흡수와 ADH</button>
+          <button class="quick-btn" type="button" data-q="콩팥은 혈액에서 필요한 물질을 다시 흡수하고 오줌을 어떻게 만드나요?">콩팥의 거르기와 물 재흡수</button>
         </div>
 
         <div class="chat-body">
@@ -1825,13 +1825,13 @@
       const exc = { x: cx - bw / 2, y: H * 0.78 };
       const cell = { x: W * 0.95 - bw, y: cy - bh / 2 };
 
-      drawFlowParticles(dig.x + bw, dig.y + bh / 2, circ.x, circ.y + bh / 2, nutCount, speedBase * 0.85, "#fbbf24", "포도당·아미노산");
-      drawFlowParticles(resp.x + bw * 0.33, resp.y + bh, circ.x + bw * 0.33, circ.y, gasCount, speedBase, "#38bdf8", "O₂ 흡수");
-      drawFlowParticles(circ.x + bw * 0.67, circ.y, resp.x + bw * 0.67, resp.y + bh, gasCount, speedBase, "#94a3b8", "CO₂ 배출");
-      drawFlowParticles(circ.x + bw, circ.y + bh * 0.3, cell.x, cell.y + bh * 0.3, gasCount, speedBase, "#38bdf8", "O₂ + 영양소");
+      drawFlowParticles(dig.x + bw, dig.y + bh / 2, circ.x, circ.y + bh / 2, nutCount, speedBase * 0.85, "#fbbf24", currentStudyLevel() === "middle" ? "소화된 양분" : "포도당·아미노산");
+      drawFlowParticles(resp.x + bw * 0.33, resp.y + bh, circ.x + bw * 0.33, circ.y, gasCount, speedBase, "#38bdf8", currentStudyLevel() === "middle" ? "산소 흡수" : "O₂ 흡수");
+      drawFlowParticles(circ.x + bw * 0.67, circ.y, resp.x + bw * 0.67, resp.y + bh, gasCount, speedBase, "#94a3b8", currentStudyLevel() === "middle" ? "이산화탄소 운반" : "CO₂ 배출");
+      drawFlowParticles(circ.x + bw, circ.y + bh * 0.3, cell.x, cell.y + bh * 0.3, gasCount, speedBase, "#38bdf8", currentStudyLevel() === "middle" ? "산소와 양분" : "O₂ + 영양소");
       drawFlowParticles(circ.x + bw, circ.y + bh * 0.45, cell.x, cell.y + bh * 0.45, nutCount, speedBase * 0.95, "#fbbf24", "");
       drawFlowParticles(cell.x, cell.y + bh * 0.72, circ.x + bw, circ.y + bh * 0.72, gasCount, speedBase, "#94a3b8", currentStudyLevel() === "middle" ? "이산화탄소·노폐물" : "CO₂ · NH₃(→요소)");
-      drawFlowParticles(circ.x + bw / 2, circ.y + bh, exc.x + bw / 2, exc.y, Math.max(2, Math.round((simState.exercise + simState.intake) / 40)), speedBase * 0.75, "#a78bfa", "요소 · 여분의 물");
+      drawFlowParticles(circ.x + bw / 2, circ.y + bh, exc.x + bw / 2, exc.y, Math.max(2, Math.round((simState.exercise + simState.intake) / 40)), speedBase * 0.75, "#a78bfa", currentStudyLevel() === "middle" ? "노폐물과 남은 물" : "요소 · 여분의 물");
 
       const pulse = 1 + Math.sin(simState.t * (3.5 + simState.exercise * 0.08)) * 0.04;
       ctx.save();
@@ -1843,7 +1843,7 @@
 
       drawBox(dig.x, dig.y, bw, bh, "🍽️ 소화계", "소화·영양소 흡수", "#78350f", "#f59e0b");
       drawBox(resp.x, resp.y, bw, bh, "🫁 호흡계 (폐포)", currentStudyLevel() === "middle" ? "산소 흡수 / 이산화탄소 배출" : "O₂ 흡수 / CO₂ 배출", "#0c4a6e", "#38bdf8");
-      drawBox(exc.x, exc.y, bw, bh, "🟣 배설계 (콩팥)", "요소·물 오줌 배설", "#4c1d95", "#a78bfa");
+      drawBox(exc.x, exc.y, bw, bh, "🟣 배설계 (콩팥)", currentStudyLevel() === "middle" ? "노폐물을 걸러 오줌 생성" : "요소·여분의 물 배설", "#4c1d95", "#a78bfa");
       drawBox(cell.x, cell.y, bw, bh, "⚡ 조직 세포", currentStudyLevel() === "middle" ? "산소와 양분으로 에너지 얻기" : "세포호흡 → ATP 생성", "#064e3b", "#10b981");
 
       ctx.fillStyle = "#cbd5e1";
@@ -1927,7 +1927,7 @@
       drawFlowParticles(W * 0.28, H * 0.38, W * 0.36, H * 0.38, 4, filtSpeed, "#38bdf8", "");
       drawFlowParticles(W * 0.28, H * 0.42, W * 0.36, H * 0.42, 3, filtSpeed, "#c084fc", "");
 
-      drawFlowParticles(W * 0.28, H * 0.64, W * 0.36, H * 0.68, 4, filtSpeed * 0.9, "#ef4444", "단백질·혈구(비여과)");
+      drawFlowParticles(W * 0.28, H * 0.64, W * 0.36, H * 0.68, 4, filtSpeed * 0.9, "#ef4444", currentStudyLevel() === "middle" ? "큰 물질은 걸러지지 않음" : "단백질·혈구(여과되지 않음)");
       drawFlowParticles(W * 0.44, H * 0.47, W * 0.44, H * 0.58, 4, 0.32, "#fbbf24", currentStudyLevel() === "middle" ? "필요한 물질이 혈액으로" : "포도당 재흡수 (단순 모형)");
 
       const waterCount = Math.max(1, Math.round(1 + adhFactor * 5));
@@ -2383,7 +2383,7 @@
        8. INITIALIZATION
        ========================================================= */
     addBotMessage(
-      "안녕하세요! **고등 생명과학Ⅰ 4대 기관계** 학습 도우미입니다.\n\n- RAG 자료를 바탕으로 답변하고, 필요한 경우 AnythingLLM 에이전트 도구를 활용합니다.\n- 답변에 맞춰 왼쪽 인체 도해가 자동으로 강조되며, **[🔬 시뮬레이션으로 보기]** 버튼을 누르면 실시간 시뮬레이션이 생성됩니다."
+      "안녕하세요! **인체 4대 기관계** 학습 도우미입니다.\n\n- 오른쪽 위에서 중학교 과학 또는 고등학교 생명과학 수준을 선택해 질문할 수 있습니다.\n- 연결된 RAG 자료를 우선 참고하며, 답변에 맞춰 왼쪽 도해와 시뮬레이션이 연동됩니다."
     );
     renderExplorer();
     setupBuiltinControls();
