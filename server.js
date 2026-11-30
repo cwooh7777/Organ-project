@@ -346,7 +346,7 @@ const SIMULATION_VISUAL_MODES = new Set(["pathway", "mechanism", "compare", "fee
 
 function normalizeSimulationVisual(value) {
   if (!value || typeof value !== "object" || !SIMULATION_VISUAL_MODES.has(value.mode)) return null;
-  const clean = (input, max) => typeof input === "string" ? input.replace(/\\s+/g, " ").trim().slice(0, max) : "";
+  const clean = (input, max) => typeof input === "string" ? input.replace(/\s+/g, " ").trim().slice(0, max) : "";
   const nodes = Array.isArray(value.nodes) ? value.nodes.slice(0, 5).map(item => clean(item, 26)).filter(Boolean) : [];
   if (nodes.length < 2) return null;
   const links = Array.isArray(value.links) ? value.links.slice(0, 5).map(item => clean(item, 30)) : [];
