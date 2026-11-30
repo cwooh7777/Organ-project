@@ -17,7 +17,7 @@ const MAX_JSON_BYTES = 32 * 1024 * 1024;
 const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_CHARS = 18 * 1024 * 1024;
 const CHAT_TIMEOUT_MS = 180_000;
-const SIM_TIMEOUT_MS = 210_000;
+const SIM_TIMEOUT_MS = 55_000;
 
 const IMAGE_MIMES = new Set([
   "image/png",
@@ -240,7 +240,7 @@ async function generateSimulation(request, response) {
     const topic = typeof body.topic === "string" ? body.topic.trim() : "";
     const studyLevel = normalizeStudyLevel(body.studyLevel);
     const context =
-      typeof body.context === "string" ? body.context.trim().slice(0, 500) : "";
+      typeof body.context === "string" ? body.context.trim().slice(0, 1_500) : "";
 
     if (!topic) {
       return sendJson(response, 400, {
@@ -250,24 +250,20 @@ async function generateSimulation(request, response) {
 
     const levelLabel = studyLevel === "middle" ? "중학교 과학" : "고등학교 생명과학";
     const simPrompt = [
-      `당신은 ${levelLabel} 교육과정에 맞는 인터랙티브 시뮬레이션 개발자입니다.`,
-      `[학습 수준: ${studyLevel}]`,
+      "당신은 " + levelLabel + " 수준의 인체 기관계 학습 시뮬레이션 장면 계획 작성자입니다.",
+      "[학습 수준: " + studyLevel + "]",
       studyLevel === "middle"
-        ? "중학교 수준에서는 ATP, ADH, 막전위, 음성 피드백, 분압, 삼투압 등 고등 전문 용어를 화면에 표시하지 마세요. 직관적인 원인과 결과를 보여 주세요."
-        : "고등학교 수준에서는 핵심 개념과 생리학적 기전을 구분하고, 심화 용어는 필요할 때만 설명하세요.",
-      `다음 주제에 대한 단일 HTML 파일 시뮬레이션을 작성하세요: "${topic}"`,
-      context ? `참고 맥락: ${context}` : "",
-      "",
-      "[필수 규칙]",
-      "1. 외부 라이브러리나 CDN 없이 순수 HTML5 <canvas>, CSS, 바닐라 JavaScript만 사용하세요.",
-      "2. requestAnimationFrame 애니메이션, 변인 슬라이더 2개 이상, 재생/일시정지 버튼과 실시간 표시를 포함하세요.",
-      "3. 모형 계산값은 실제 측정치가 아닌 경우 '모형 지수'라고 표시하고 실제 생리 수치처럼 오해시키지 마세요.",
-      "4. 기관명, 물질명과 단위는 한국어로 표시하고 축과 범례를 명확히 하세요.",
-      "5. iframe에 맞는 반응형 레이아웃으로 만들고 작은 화면에서도 조작할 수 있게 하세요.",
-      "6. 안내 문장이나 제어 태그 없이 HTML 문서 코드만 출력하세요.",
-    ]
-      .filter(Boolean)
-      .join("\n");
+        ? "중학생에게 익숙한 말로 원인과 결과를 설명하고 ATP, ADH, 분압, 삼투압 등 고등 전문 용어는 쓰지 마세요."
+        : "고등학생 수준으로 핵심 생리 원리를 정확하고 간결하게 설명하세요.",
+      "요청 주제: \"" + topic + "\"",
+      context ? "최근 학습 답변의 관련 맥락: " + context : "",
+      "HTML이나 프로그램 코드를 작성하지 말고, 앱의 내장 장면을 순서대로 보여 줄 JSON 계획만 작성하세요.",
+      '출력은 마크다운이나 설명 없이 다음 구조의 JSON 객체 하나만 사용하세요: {"title":"제목","steps":[{"scene":"renal_filter","title":"단계 제목","caption":"관찰할 원리","seconds":8}]}',
+      "steps는 주제를 설명하는 2~3단계로 구성하고, 각 항목에 scene, title, caption, seconds를 모두 넣으세요. title은 55자 이하, caption은 180자 이하, seconds는 5~12 사이 숫자입니다.",
+      "scene은 다음 허용 키 중 하나만 선택하세요: integrated, gas, lungs, vessels, heart, valves, mouth, stomach, liver, pancreas, small_intestine, large_intestine, renal_filter, renal_exchange, renal_water, bladder.",
+      "요청 주제와 관계없는 장면을 억지로 넣지 마세요. scene 키와 설명은 앱이 제공한 내장 그림과 애니메이션에 맞춰야 합니다.",
+      "외부 도구나 웹 검색은 사용하지 마세요."
+    ].filter(Boolean).join("\n");
 
     const slug = SIM_WORKSPACE_SLUG || WORKSPACE_SLUG;
     const endpoint = `${BASE_URL}/api/v1/workspace/${encodeURIComponent(slug)}/chat`;
@@ -319,15 +315,14 @@ async function generateSimulation(request, response) {
       });
     }
 
-    const html = extractHtmlCode(cleanedText);
-    if (!html) {
+    const plan = extractSimulationPlan(cleanedText);
+    if (!plan) {
       return sendJson(response, 502, {
-        error:
-          "AI 응답에서 실행 가능한 HTML 시뮬레이션 코드를 찾지 못했습니다. '다시 생성' 버튼을 눌러 한 번 더 시도해 주세요.",
+        error: "AI 응답에서 사용할 수 있는 시뮬레이션 장면 계획을 찾지 못했습니다. 다시 생성해 주세요.",
       });
     }
 
-    sendJson(response, 200, { html, topic });
+    sendJson(response, 200, { plan, topic });
   } catch (error) {
     if (error.name === "AbortError") {
       return sendJson(response, 504, {
@@ -339,6 +334,43 @@ async function generateSimulation(request, response) {
       error: "시뮬레이션 생성 중 서버 연결 오류가 발생했습니다.",
     });
   }
+}
+
+const SIMULATION_SCENES = new Set([
+  "integrated", "gas", "lungs", "vessels", "heart", "valves", "mouth",
+  "stomach", "liver", "pancreas", "small_intestine", "large_intestine",
+  "renal_filter", "renal_exchange", "renal_water", "bladder",
+]);
+
+function extractSimulationPlan(rawText) {
+  const text = stripThinkingBlocks(rawText);
+  const embedded = text.match(/<script\b(?=[^>]*\bid\s*=\s*(?:"organ-film-plan"|'organ-film-plan'|organ-film-plan)(?=[\s>]))(?=[^>]*\btype\s*=\s*(?:"application\/json"|'application\/json'|application\/json)(?=[\s>]))[^>]*>([\s\S]*?)<\/script\s*>/i);
+  const fenced = text.trim().match(/^\x60{3}(?:json)?\s*([\s\S]*?)\x60{3}$/i);
+  let candidate = (embedded && embedded[1]) || (fenced && fenced[1]) || text.trim();
+  if (!embedded && !fenced && /<html[\s>]|<!doctype/i.test(candidate)) {
+    const legacyHtml = extractHtmlCode(candidate);
+    const legacyPlan = legacyHtml && legacyHtml.match(/<script\b(?=[^>]*\bid\s*=\s*(?:"organ-film-plan"|'organ-film-plan'|organ-film-plan)(?=[\s>]))(?=[^>]*\btype\s*=\s*(?:"application\/json"|'application\/json'|application\/json)(?=[\s>]))[^>]*>([\s\S]*?)<\/script\s*>/i);
+    if (legacyPlan) candidate = legacyPlan[1];
+  }
+  const first = candidate.indexOf("{");
+  const last = candidate.lastIndexOf("}");
+  if (first < 0 || last <= first) return null;
+  let parsed;
+  try { parsed = JSON.parse(candidate.slice(first, last + 1)); } catch { return null; }
+  const plan = parsed.plan || parsed.scenePlan || parsed;
+  if (!plan || typeof plan.title !== "string" || !Array.isArray(plan.steps) || plan.steps.length < 1 || plan.steps.length > 4) return null;
+  const title = plan.title.trim().slice(0, 100);
+  if (!title) return null;
+  const steps = [];
+  for (const step of plan.steps) {
+    if (!step || !SIMULATION_SCENES.has(step.scene)) return null;
+    const heading = typeof step.title === "string" ? step.title.trim().slice(0, 55) : "";
+    const caption = typeof step.caption === "string" ? step.caption.trim().slice(0, 245) : "";
+    if (!heading || !caption) return null;
+    const seconds = Number.isFinite(step.seconds) ? Math.round(Math.max(5, Math.min(16, step.seconds))) : 8;
+    steps.push({ scene: step.scene, title: heading, caption, seconds });
+  }
+  return { title, steps };
 }
 
 function stripThinkingBlocks(rawText) {
