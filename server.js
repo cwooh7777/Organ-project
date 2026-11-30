@@ -130,7 +130,7 @@ async function checkAnythingLlm(response) {
       connected: true,
       workspaceSlug: WORKSPACE_SLUG,
       workspaceName,
-      modelName: modelName || "gemini-4-hydrogen",
+      modelName: modelName || "AnythingLLM 모델",
       defaultChatMode: DEFAULT_CHAT_MODE,
       separateSimWorkspace: Boolean(
         extractSlug(process.env.SIM_WORKSPACE_SLUG || "") &&
@@ -244,7 +244,7 @@ async function chat(request, response) {
     if (!textResponse) {
       return sendJson(response, 502, {
         error:
-          "AnythingLLM 응답이 비어 있습니다. AnythingLLM의 [LLM 설정]과 [워크스페이스 → 에이전트 구성]이 모두 gemini-4-hydrogen으로 저장되었는지 확인해 주세요.",
+          "AnythingLLM 응답이 비어 있습니다. AnythingLLM의 LLM 제공자·모델과 워크스페이스 에이전트 설정을 확인해 주세요.",
       });
     }
 
@@ -326,7 +326,7 @@ async function generateSimulation(request, response) {
         body: JSON.stringify({
           message: simPrompt,
           mode: "chat",
-          sessionId: `sim-hydrogen-${Date.now()}`,
+          sessionId: `sim-organ-${Date.now()}`,
         }),
       },
       SIM_TIMEOUT_MS,
@@ -417,12 +417,12 @@ function formatUpstreamError(status, detail) {
     return `워크스페이스 slug("${WORKSPACE_SLUG}")를 찾을 수 없습니다. .env의 ANYTHINGLLM_WORKSPACE_SLUG를 확인해 주세요.`;
   }
   if (/limit:\s*0/i.test(msg)) {
-    return "현재 선택된 Gemini 모델의 무료 API 한도가 0입니다. AnythingLLM의 [LLM 설정]과 [워크스페이스 → 에이전트 구성]을 모두 gemini-4-hydrogen으로 변경·저장했는지 확인해 주세요.";
+    return "현재 선택된 AI 모델의 API 한도가 0입니다. AnythingLLM의 LLM 제공자·모델 설정과 API 사용 한도를 확인해 주세요.";
   }
   if (isQuotaText(msg)) {
     const retryMatch = msg.match(/retry in\s+([0-9hms.]+)/i);
     const retryHint = retryMatch ? ` (안내 대기 시간: ${retryMatch[1]})` : "";
-    return `Gemini API 호출 한도(분당 또는 일일 제한)에 도달했습니다.${retryHint} 잠시 후 다시 시도하거나 AnythingLLM에 설정된 API 제공자와 요금제 한도를 확인해 주세요.`;
+    return `AI 제공자의 API 호출 한도(분당 또는 일일 제한)에 도달했습니다.${retryHint} 잠시 후 다시 시도하거나 AnythingLLM에 설정된 제공자와 요금제 한도를 확인해 주세요.`;
   }
   if (/The agent model failed to respond/i.test(msg)) {
     return "AnythingLLM 에이전트 모델 응답에 실패했습니다. AnythingLLM의 LLM 및 워크스페이스 에이전트 모델 설정과 API 키를 확인해 주세요.";
@@ -1129,7 +1129,7 @@ server.on("error", (error) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("=========================================================");
-  console.log("  인체 4대 기관계 AI 학습 페이지 (Gemini 4 Hydrogen v2)");
+  console.log("  인체 4대 기관계 학습 페이지 (AnythingLLM 연동)");
   console.log(`  브라우저 접속 주소: http://127.0.0.1:${PORT}`);
   console.log("  채팅 모드: AnythingLLM 에이전트 (RAG + 도구)");
   console.log("=========================================================");
