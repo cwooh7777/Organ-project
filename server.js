@@ -257,11 +257,11 @@ async function generateSimulation(request, response) {
         : "고등학생 수준으로 핵심 생리 원리를 정확하고 간결하게 설명하세요.",
       "요청 주제: \"" + topic + "\"",
       context ? "최근 학습 답변의 관련 맥락: " + context : "",
-      "HTML이나 프로그램 코드를 작성하지 말고, 앱의 내장 장면을 순서대로 보여 줄 JSON 계획만 작성하세요.",
-      '출력은 마크다운이나 설명 없이 다음 구조의 JSON 객체 하나만 사용하세요: {"title":"제목","steps":[{"scene":"renal_filter","title":"단계 제목","caption":"관찰할 원리","seconds":8}]}',
-      "steps는 주제를 설명하는 2~3단계로 구성하고, 각 항목에 scene, title, caption, seconds를 모두 넣으세요. title은 55자 이하, caption은 180자 이하, seconds는 5~12 사이 숫자입니다.",
+      "실행 가능한 HTML/JS 대신 JSON 데이터만 작성하세요. visual 구성은 앱이 Canvas로 그립니다.",
+      '출력은 마크다운 없이 JSON 객체 하나만 작성하세요: {"title":"제목","steps":[{"scene":"renal_filter","title":"단계","caption":"과학 원리","seconds":8,"visual":{"mode":"pathway","nodes":["구조 A","물질 이동","결과 B"],"links":["이동 관계","변화"],"leftLabel":"조건 A","rightLabel":"조건 B","trend":"rise","trendLabel":"설명용 경향"}}]}',
+      "steps는 주제의 흐름에 맞는 2~4단계로 구성하세요. 각 단계의 visual에는 mode, nodes(2~5개 구체적인 구조/물질/상태), links(관계 라벨), 그리고 필요 시 비교 조건 라벨·추세를 넣으세요. 각 단계의 visual mode와 노드 구성을 달리해도 좋습니다. title은 55자, caption은 245자, node/link 라벨은 각각 26/30자 이하이며 seconds는 5~12입니다.",
       "scene은 다음 허용 키 중 하나만 선택하세요: integrated, gas, lungs, vessels, heart, valves, mouth, stomach, liver, pancreas, small_intestine, large_intestine, renal_filter, renal_exchange, renal_water, bladder.",
-      "요청 주제와 관계없는 장면을 억지로 넣지 마세요. scene 키와 설명은 앱이 제공한 내장 그림과 애니메이션에 맞춰야 합니다.",
+      "시각 모드는 pathway(이동 경로), mechanism(원인-과정-결과), compare(두 조건 비교), feedback(되돌아오는 조절), microscope(확대 관찰), graph(시간 추세) 중 주제에 맞게 선택하세요. 기존 scene은 참고 그림으로 활용하되, visual의 노드·관계·비교 조건은 질문에 맞게 새로 구성하세요. 위치나 실측 수치를 꾸며내지 마세요. 과학적 이동 방향과 인과를 확인하고, 중학교 수준에서는 전문 용어를 피하세요.",
       "외부 도구나 웹 검색은 사용하지 마세요."
     ].filter(Boolean).join("\n");
 
@@ -342,6 +342,22 @@ const SIMULATION_SCENES = new Set([
   "renal_filter", "renal_exchange", "renal_water", "bladder",
 ]);
 
+const SIMULATION_VISUAL_MODES = new Set(["pathway", "mechanism", "compare", "feedback", "microscope", "graph"]);
+
+function normalizeSimulationVisual(value) {
+  if (!value || typeof value !== "object" || !SIMULATION_VISUAL_MODES.has(value.mode)) return null;
+  const clean = (input, max) => typeof input === "string" ? input.replace(/\\s+/g, " ").trim().slice(0, max) : "";
+  const nodes = Array.isArray(value.nodes) ? value.nodes.slice(0, 5).map(item => clean(item, 26)).filter(Boolean) : [];
+  if (nodes.length < 2) return null;
+  const links = Array.isArray(value.links) ? value.links.slice(0, 5).map(item => clean(item, 30)) : [];
+  return {
+    mode: value.mode, nodes, links,
+    leftLabel: clean(value.leftLabel, 24), rightLabel: clean(value.rightLabel, 24),
+    trend: ["rise", "fall", "stable", "wave"].includes(value.trend) ? value.trend : "wave",
+    trendLabel: clean(value.trendLabel, 30),
+  };
+}
+
 function extractSimulationPlan(rawText) {
   const text = stripThinkingBlocks(rawText);
   const embedded = text.match(/<script\b(?=[^>]*\bid\s*=\s*(?:"organ-film-plan"|'organ-film-plan'|organ-film-plan)(?=[\s>]))(?=[^>]*\btype\s*=\s*(?:"application\/json"|'application\/json'|application\/json)(?=[\s>]))[^>]*>([\s\S]*?)<\/script\s*>/i);
@@ -368,7 +384,8 @@ function extractSimulationPlan(rawText) {
     const caption = typeof step.caption === "string" ? step.caption.trim().slice(0, 245) : "";
     if (!heading || !caption) return null;
     const seconds = Number.isFinite(step.seconds) ? Math.round(Math.max(5, Math.min(16, step.seconds))) : 8;
-    steps.push({ scene: step.scene, title: heading, caption, seconds });
+    const visual = normalizeSimulationVisual(step.visual);
+    steps.push({ scene: step.scene, title: heading, caption, seconds, ...(visual ? { visual } : {}) });
   }
   return { title, steps };
 }
