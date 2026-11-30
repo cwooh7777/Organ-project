@@ -1895,11 +1895,11 @@
       drawFlowParticles(capStart, H * 0.34, capEnd, H * 0.34, 6, o2Speed, "#e0f2fe", currentStudyLevel() === "middle" ? "산소가 많은 혈액" : "동맥혈 (산소 풍부)");
       drawFlowParticles(capEnd, H * 0.68, capStart, H * 0.68, 6, co2Speed, "#cbd5e1", currentStudyLevel() === "middle" ? "이산화탄소를 옮기는 혈액" : "정맥혈 (CO₂ 운반)");
 
-      drawFlowParticles(leftX + bw * 0.75, H * 0.34, capStart + 18, H * 0.34, 3, o2Speed, "#38bdf8", "O₂ 확산 →");
-      drawFlowParticles(capStart + 18, H * 0.68, leftX + bw * 0.75, H * 0.68, 3, co2Speed, "#cbd5e1", "← CO₂ 확산");
+      drawFlowParticles(leftX + bw * 0.75, H * 0.34, capStart + 18, H * 0.34, 3, o2Speed, "#38bdf8", currentStudyLevel() === "middle" ? "산소 이동 →" : "O₂ 확산 →");
+      drawFlowParticles(capStart + 18, H * 0.68, leftX + bw * 0.75, H * 0.68, 3, co2Speed, "#cbd5e1", currentStudyLevel() === "middle" ? "← 이산화탄소 이동" : "← CO₂ 확산");
 
-      drawFlowParticles(capEnd - 18, H * 0.34, rightX + bw * 0.25, H * 0.34, 3, o2Speed, "#38bdf8", "O₂ 확산 →");
-      drawFlowParticles(rightX + bw * 0.25, H * 0.68, capEnd - 18, H * 0.68, 3, co2Speed, "#cbd5e1", "← CO₂ 확산");
+      drawFlowParticles(capEnd - 18, H * 0.34, rightX + bw * 0.25, H * 0.34, 3, o2Speed, "#38bdf8", currentStudyLevel() === "middle" ? "산소 이동 →" : "O₂ 확산 →");
+      drawFlowParticles(rightX + bw * 0.25, H * 0.68, capEnd - 18, H * 0.68, 3, co2Speed, "#cbd5e1", currentStudyLevel() === "middle" ? "← 이산화탄소 이동" : "← CO₂ 확산");
 
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11.5px sans-serif";
