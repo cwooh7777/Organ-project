@@ -942,8 +942,8 @@
         </div>
       </div>
       <div class="header-meta">
-        <span class="badge model" id="modelBadge">AI 모델 확인 중</span>
-        <span class="badge error" id="statusBadge">연결 확인 중…</span>
+        <span class="badge model" id="modelBadge">AnythingLLM</span>
+        <span class="badge neutral" id="statusBadge">연결 상태 확인 중…</span>
       </div>
     </header>
 
@@ -2405,23 +2405,63 @@
       attachBtn.disabled = v;
     }
 
-    function setConnectionStatus(ok, text) {
+    function setConnectionStatus(ok, text, neutral = false) {
       statusBadge.textContent = text;
-      statusBadge.classList.toggle("error", !ok);
+      statusBadge.classList.toggle("error", !ok && !neutral);
+      statusBadge.classList.toggle("neutral", neutral);
+    }
+
+    const HEALTH_CACHE_KEY = "organ-project-health-v1";
+    let healthCheckTimer = null;
+    let healthCheckRunning = false;
+    let healthFailures = 0;
+
+    function restoreHealthSnapshot() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(HEALTH_CACHE_KEY) || "null");
+        if (saved && saved.checkedAt && Date.now() - saved.checkedAt < 10 * 60 * 1000) {
+          if (saved.modelName) modelBadge.textContent = saved.modelName;
+          setConnectionStatus(true, "최근 확인 연결됨", true);
+        }
+      } catch (_) {}
+    }
+
+    function scheduleHealthCheck(delay) {
+      clearTimeout(healthCheckTimer);
+      healthCheckTimer = setTimeout(checkConnection, delay);
     }
 
     async function checkConnection() {
+      if (healthCheckRunning) return;
+      healthCheckRunning = true;
+      const controller = new AbortController();
+      const deadline = setTimeout(() => controller.abort(), 6500);
+      let nextDelay = 300000;
       try {
-        const res = await fetch("/api/health");
+        const res = await fetch("/api/health", { signal: controller.signal, cache: "no-store" });
         const data = await res.json().catch(() => ({}));
-        if (res.ok) {
+        if (res.ok && data.connected !== false) {
+          healthFailures = 0;
           setConnectionStatus(true, "AnythingLLM 연결됨");
           if (data.modelName) modelBadge.textContent = data.modelName;
+          try { localStorage.setItem(HEALTH_CACHE_KEY, JSON.stringify({ modelName: data.modelName || modelBadge.textContent, checkedAt: Date.now() })); } catch (_) {}
+        } else if (res.status >= 500 && !(data.error || "").includes("설정")) {
+          healthFailures += 1;
+          setConnectionStatus(false, "응답 지연 · 재시도 중", true);
+          nextDelay = Math.min(60000, 5000 * (2 ** Math.min(healthFailures, 4)));
         } else {
-          setConnectionStatus(false, data.error || "설정 필요");
+          healthFailures = 0;
+          setConnectionStatus(false, data.error || "연결 설정을 확인해 주세요.");
+          nextDelay = 30000;
         }
-      } catch {
-        setConnectionStatus(false, "로컬 서버 연결 오류");
+      } catch (_) {
+        healthFailures += 1;
+        setConnectionStatus(false, "응답 지연 · 재시도 중", true);
+        nextDelay = Math.min(60000, 5000 * (2 ** Math.min(healthFailures, 4)));
+      } finally {
+        clearTimeout(deadline);
+        healthCheckRunning = false;
+        scheduleHealthCheck(nextDelay);
       }
     }
 
@@ -2439,11 +2479,12 @@
        8. INITIALIZATION
        ========================================================= */
     addBotMessage(
-      "안녕하세요! **인체 4대 기관계** 학습 도우미입니다.\n\n- 오른쪽 위에서 중학교 과학 또는 고등학교 생명과학 수준을 선택해 질문할 수 있습니다.\n- 연결된 RAG 자료를 우선 참고하며, 답변에 맞춰 왼쪽 도해와 시뮬레이션이 연동됩니다."
+      "안녕하세요! **인체 4대 기관계** 학습 도우미입니다.\n\n- 오른쪽 위에서 중학교 과학 또는 고등학교 생명과학 수준을 선택해 질문할 수 있습니다.\n- 교재 내용을 바탕으로 답하며, 답변에 맞춰 왼쪽 도해와 시뮬레이션이 연동됩니다."
     );
     renderExplorer();
     setupBuiltinControls();
     updateStudyLevelUI();
+    restoreHealthSnapshot();
     checkConnection();
     requestAnimationFrame(animateBuiltin);
   </script>
