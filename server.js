@@ -76,76 +76,32 @@ const server = http.createServer(async (request, response) => {
 
 async function checkAnythingLlm(response) {
   const missing = missingSettings();
-  if (missing.length) {
-    return sendJson(response, 503, {
-      connected: false,
-      defaultChatMode: DEFAULT_CHAT_MODE,
-      error: `.env 설정 필요: ${missing.join(", ")}`,
-    });
-  }
-
+  if (missing.length) return sendJson(response, 503, { connected: false, defaultChatMode: DEFAULT_CHAT_MODE, error: ".env 설정 필요: " + missing.join(", ") });
   try {
-    const authRes = await fetchWithTimeout(
-      `${BASE_URL}/api/v1/auth`,
-      { headers: { Authorization: `Bearer ${API_KEY}` } },
-      12_000,
-    );
-
-    if (!authRes.ok) {
-      return sendJson(response, 503, {
-        connected: false,
-        defaultChatMode: DEFAULT_CHAT_MODE,
-        error: authError(authRes.status),
-      });
-    }
-
+    const headers = { headers: { Authorization: "Bearer " + API_KEY } };
+    const [authRes, wsRes] = await Promise.all([
+      fetchWithTimeout(BASE_URL + "/api/v1/auth", headers, 5500),
+      fetchWithTimeout(BASE_URL + "/api/v1/workspace/" + encodeURIComponent(WORKSPACE_SLUG), headers, 5500).catch(() => null),
+    ]);
+    if (!authRes.ok) return sendJson(response, 503, { connected: false, defaultChatMode: DEFAULT_CHAT_MODE, error: authError(authRes.status) });
+    if (wsRes && wsRes.status === 404) return sendJson(response, 503, { connected: false, defaultChatMode: DEFAULT_CHAT_MODE, error: "워크스페이스 slug(\"" + WORKSPACE_SLUG + "\")를 찾을 수 없습니다. .env를 확인해 주세요." });
     let workspaceName = WORKSPACE_SLUG;
     let modelName = "";
-    try {
-      const wsRes = await fetchWithTimeout(
-        `${BASE_URL}/api/v1/workspace/${encodeURIComponent(WORKSPACE_SLUG)}`,
-        { headers: { Authorization: `Bearer ${API_KEY}` } },
-        12_000,
-      );
-      if (wsRes.status === 404) {
-        return sendJson(response, 503, {
-          connected: false,
-          defaultChatMode: DEFAULT_CHAT_MODE,
-          error: `워크스페이스 slug("${WORKSPACE_SLUG}")를 찾을 수 없습니다. .env를 확인해 주세요.`,
-        });
-      }
-      if (wsRes.ok) {
-        const wsJson = await wsRes.json().catch(() => ({}));
-        const wsObj = Array.isArray(wsJson.workspace)
-          ? wsJson.workspace[0]
-          : wsJson.workspace || wsJson;
-        if (wsObj && wsObj.name) workspaceName = wsObj.name;
-        if (wsObj && wsObj.chatModel) modelName = wsObj.chatModel;
-      }
-    } catch {
-      // Non-fatal
+    if (wsRes && wsRes.ok) {
+      const wsJson = await wsRes.json().catch(() => ({}));
+      const wsObj = Array.isArray(wsJson.workspace) ? wsJson.workspace[0] : (wsJson.workspace || wsJson);
+      if (wsObj && wsObj.name) workspaceName = wsObj.name;
+      if (wsObj && wsObj.chatModel) modelName = wsObj.chatModel;
     }
-
-    sendJson(response, 200, {
-      connected: true,
-      workspaceSlug: WORKSPACE_SLUG,
-      workspaceName,
-      modelName: modelName || "AnythingLLM 모델",
-      defaultChatMode: DEFAULT_CHAT_MODE,
-      separateSimWorkspace: Boolean(
-        extractSlug(process.env.SIM_WORKSPACE_SLUG || "") &&
-          extractSlug(process.env.SIM_WORKSPACE_SLUG || "") !== WORKSPACE_SLUG,
-      ),
+    return sendJson(response, 200, {
+      connected: true, workspaceSlug: WORKSPACE_SLUG, workspaceName,
+      modelName: modelName || "AnythingLLM 모델", defaultChatMode: DEFAULT_CHAT_MODE,
+      separateSimWorkspace: Boolean(extractSlug(process.env.SIM_WORKSPACE_SLUG || "") && extractSlug(process.env.SIM_WORKSPACE_SLUG || "") !== WORKSPACE_SLUG),
     });
-  } catch {
-    sendJson(response, 503, {
-      connected: false,
-      defaultChatMode: DEFAULT_CHAT_MODE,
-      error: "AnythingLLM 서버(Docker :3001)에 연결할 수 없습니다.",
-    });
+  } catch (_) {
+    return sendJson(response, 503, { connected: false, defaultChatMode: DEFAULT_CHAT_MODE, error: "AnythingLLM 서버(Docker :3001)에 연결할 수 없습니다." });
   }
 }
-
 async function chat(request, response) {
   const missing = missingSettings();
   if (missing.length) {
