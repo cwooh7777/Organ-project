@@ -2005,10 +2005,11 @@
       lastSimTopic = topic;
       aiSimInput.value = topic;
       switchTab("aisim");
+      const cacheKey = `${currentStudyLevel()}:${topic}`;
 
-      // Use cached HTML if already generated (protects free-tier API quota)
-      if (!forceRegen && simCache.has(topic)) {
-        lastSimHtml = simCache.get(topic);
+      // Reuse only a simulation generated for the same learning level.
+      if (!forceRegen && simCache.has(cacheKey)) {
+        lastSimHtml = simCache.get(cacheKey);
         aiSimFrame.srcdoc = lastSimHtml;
         aiSimFrame.classList.add("ready");
         aiSimEmpty.style.display = "none";
@@ -2038,7 +2039,7 @@
         if (!res.ok) throw new Error(data.error || "시뮬레이션 생성에 실패했습니다.");
 
         lastSimHtml = data.html;
-        simCache.set(topic, data.html);
+        simCache.set(cacheKey, data.html);
         aiSimFrame.srcdoc = data.html;
         aiSimFrame.classList.add("ready");
         aiSimEmpty.style.display = "none";
