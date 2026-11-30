@@ -1680,7 +1680,7 @@
       } else {
         controlsEl.innerHTML = `
           <div class="slider-item">
-            <label><span>🩸 사구체 여과 혈압</span><span id="valBp">${simState.bloodPressure}%</span></label>
+            <label><span>🩸 ${currentStudyLevel() === "middle" ? "혈액을 거르는 힘" : "사구체 여과 혈압"}</span><span id="valBp">${simState.bloodPressure}%</span></label>
             <input type="range" min="20" max="100" value="${simState.bloodPressure}" id="slBp">
           </div>
           <div class="slider-item">
@@ -1815,7 +1815,9 @@
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11.5px sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("● 포도당·아미노산(노랑)   ● 산소 O₂(하늘)   ● 이산화탄소 CO₂(회색)   ● 요소(보라)", 14, 22);
+      ctx.fillText(currentStudyLevel() === "middle"
+        ? "● 양분   ● 산소   ● 이산화탄소   ● 노폐물"
+        : "● 포도당·아미노산   ● 산소 O₂   ● 이산화탄소 CO₂   ● 요소", 14, 22);
 
       const dig = { x: W * 0.05, y: cy - bh / 2 };
       const resp = { x: cx - bw / 2, y: H * 0.1 };
@@ -1828,7 +1830,7 @@
       drawFlowParticles(circ.x + bw * 0.67, circ.y, resp.x + bw * 0.67, resp.y + bh, gasCount, speedBase, "#94a3b8", "CO₂ 배출");
       drawFlowParticles(circ.x + bw, circ.y + bh * 0.3, cell.x, cell.y + bh * 0.3, gasCount, speedBase, "#38bdf8", "O₂ + 영양소");
       drawFlowParticles(circ.x + bw, circ.y + bh * 0.45, cell.x, cell.y + bh * 0.45, nutCount, speedBase * 0.95, "#fbbf24", "");
-      drawFlowParticles(cell.x, cell.y + bh * 0.72, circ.x + bw, circ.y + bh * 0.72, gasCount, speedBase, "#94a3b8", "CO₂ · NH₃(→요소)");
+      drawFlowParticles(cell.x, cell.y + bh * 0.72, circ.x + bw, circ.y + bh * 0.72, gasCount, speedBase, "#94a3b8", currentStudyLevel() === "middle" ? "이산화탄소·노폐물" : "CO₂ · NH₃(→요소)");
       drawFlowParticles(circ.x + bw / 2, circ.y + bh, exc.x + bw / 2, exc.y, Math.max(2, Math.round((simState.exercise + simState.intake) / 40)), speedBase * 0.75, "#a78bfa", "요소 · 여분의 물");
 
       const pulse = 1 + Math.sin(simState.t * (3.5 + simState.exercise * 0.08)) * 0.04;
@@ -1840,14 +1842,16 @@
       ctx.restore();
 
       drawBox(dig.x, dig.y, bw, bh, "🍽️ 소화계", "소화·영양소 흡수", "#78350f", "#f59e0b");
-      drawBox(resp.x, resp.y, bw, bh, "🫁 호흡계 (폐포)", "O₂ 흡수 / CO₂ 배출", "#0c4a6e", "#38bdf8");
+      drawBox(resp.x, resp.y, bw, bh, "🫁 호흡계 (폐포)", currentStudyLevel() === "middle" ? "산소 흡수 / 이산화탄소 배출" : "O₂ 흡수 / CO₂ 배출", "#0c4a6e", "#38bdf8");
       drawBox(exc.x, exc.y, bw, bh, "🟣 배설계 (콩팥)", "요소·물 오줌 배설", "#4c1d95", "#a78bfa");
-      drawBox(cell.x, cell.y, bw, bh, "⚡ 조직 세포", "세포호흡 → ATP 생성", "#064e3b", "#10b981");
+      drawBox(cell.x, cell.y, bw, bh, "⚡ 조직 세포", currentStudyLevel() === "middle" ? "산소와 양분으로 에너지 얻기" : "세포호흡 → ATP 생성", "#064e3b", "#10b981");
 
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "12px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("세포호흡: 포도당(소화계) + O₂(호흡계) → CO₂(호흡계) + H₂O + 에너지(ATP)  |  단백질 분해 → 암모니아 → 간(요소) → 콩팥(배설계)", cx, H - 12);
+      ctx.fillText(currentStudyLevel() === "middle"
+        ? "세포는 산소와 양분으로 에너지를 얻고, 이산화탄소와 노폐물은 혈액을 통해 운반됩니다."
+        : "포도당 + O₂ → CO₂ + H₂O + 에너지(ATP)  |  단백질 노폐물 → 간(요소) → 콩팥", cx, H - 12);
     }
 
     function renderGasExchange(W, H) {
@@ -1865,8 +1869,8 @@
       ctx.textAlign = "center";
       ctx.fillText(currentStudyLevel() === "middle" ? "산소와 이산화탄소는 폐포와 혈액, 세포 사이에서 이동합니다" : "기체는 분압이 높은 곳에서 낮은 곳으로 확산합니다", W / 2, 24);
 
-      drawBox(leftX, H * 0.18, bw, H * 0.62, "🫁 폐포 (외호흡)", `PO₂ ${alvO2} / PCO₂ ${alvCO2}`, "#0c4a6e", "#38bdf8");
-      drawBox(rightX, H * 0.18, bw, H * 0.62, "🔥 조직 세포 (내호흡)", `PO₂ ${tisO2} / PCO₂ ${tisCO2}`, "#064e3b", "#10b981");
+      drawBox(leftX, H * 0.18, bw, H * 0.62, currentStudyLevel() === "middle" ? "🫁 폐포" : "🫁 폐포 (외호흡)", currentStudyLevel() === "middle" ? `산소 ${alvO2} · 이산화탄소 ${alvCO2} (모형 지수)` : `PO₂ ${alvO2} / PCO₂ ${alvCO2} (모형값)`, "#0c4a6e", "#38bdf8");
+      drawBox(rightX, H * 0.18, bw, H * 0.62, currentStudyLevel() === "middle" ? "🔥 조직 세포" : "🔥 조직 세포 (내호흡)", currentStudyLevel() === "middle" ? `산소 ${tisO2} · 이산화탄소 ${tisCO2} (모형 지수)` : `PO₂ ${tisO2} / PCO₂ ${tisCO2} (모형값)`, "#064e3b", "#10b981");
 
       const capStart = leftX + bw + 8;
       const capEnd = rightX - 8;
@@ -1888,8 +1892,8 @@
       const o2Speed = 0.18 + simState.ventilation * 0.004;
       const co2Speed = 0.18 + simState.metabolism * 0.004;
 
-      drawFlowParticles(capStart, H * 0.34, capEnd, H * 0.34, 6, o2Speed, "#e0f2fe", "동맥혈 (산소 풍부 · HbO₂)");
-      drawFlowParticles(capEnd, H * 0.68, capStart, H * 0.68, 6, co2Speed, "#cbd5e1", "정맥혈 (CO₂ 풍부 · HCO₃⁻)");
+      drawFlowParticles(capStart, H * 0.34, capEnd, H * 0.34, 6, o2Speed, "#e0f2fe", currentStudyLevel() === "middle" ? "산소가 많은 혈액" : "동맥혈 (산소 풍부)");
+      drawFlowParticles(capEnd, H * 0.68, capStart, H * 0.68, 6, co2Speed, "#cbd5e1", currentStudyLevel() === "middle" ? "이산화탄소를 옮기는 혈액" : "정맥혈 (CO₂ 운반)");
 
       drawFlowParticles(leftX + bw * 0.75, H * 0.34, capStart + 18, H * 0.34, 3, o2Speed, "#38bdf8", "O₂ 확산 →");
       drawFlowParticles(capStart + 18, H * 0.68, leftX + bw * 0.75, H * 0.68, 3, co2Speed, "#cbd5e1", "← CO₂ 확산");
@@ -1900,7 +1904,9 @@
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11.5px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`외호흡 확산 기울기 ΔPO₂ = ${Math.max(10, alvO2 - 40)} mmHg   |   내호흡 확산 기울기 ΔPO₂ = ${Math.max(10, alvO2 - tisO2)} mmHg`, W / 2, H - 14);
+      ctx.fillText(currentStudyLevel() === "middle"
+        ? "산소와 이산화탄소는 양이 많은 곳에서 적은 곳으로 이동합니다."
+        : `폐포·혈액·세포 사이 기체 이동의 모형값  |  ΔPO₂ ${Math.max(10, alvO2 - tisO2)} mmHg`, W / 2, H - 14);
     }
 
     function renderNephron(W, H) {
@@ -1912,24 +1918,24 @@
       ctx.textAlign = "left";
       ctx.fillText(currentStudyLevel() === "middle" ? "● 혈액 속 필요한 물질   ● 물(다시 흡수)   ● 노폐물(오줌으로 이동)" : "● 혈구·단백질(여과 안 됨)   ● 포도당(재흡수)   ● 물(조절에 따른 재흡수)   ● 요소(배설)", 14, 22);
 
-      drawBox(W * 0.04, H * 0.22, W * 0.24, H * 0.48, "사구체 · 보먼주머니", "① 혈압 차 여과", "#4c1d95", "#a78bfa");
-      drawBox(W * 0.36, H * 0.22, W * 0.32, H * 0.25, "세뇨관 (원뇨 이동)", "② 재흡수 · ③ 분비", "#78350f", "#f59e0b");
-      drawBox(W * 0.36, H * 0.58, W * 0.32, H * 0.24, "세뇨관 모세혈관", "필요 물질 혈액 복귀", "#7f1d1d", "#ef4444");
-      drawBox(W * 0.75, H * 0.22, W * 0.21, H * 0.6, "콩팥 → 방광", currentStudyLevel() === "middle" ? "걸러진 노폐물과 여분의 물" : `오줌 생성 (ADH 모형 ${simState.adh}%)`, "#1e3a8a", "#60a5fa");
+      drawBox(W * 0.04, H * 0.22, W * 0.24, H * 0.48, currentStudyLevel() === "middle" ? "콩팥의 거름 장치" : "사구체 · 보먼주머니", currentStudyLevel() === "middle" ? "① 혈액에서 거르기" : "① 혈압 차 여과", "#4c1d95", "#a78bfa");
+      drawBox(W * 0.36, H * 0.22, W * 0.32, H * 0.25, currentStudyLevel() === "middle" ? "콩팥의 가느다란 관" : "세뇨관 (원뇨 이동)", currentStudyLevel() === "middle" ? "② 필요한 물질 다시 흡수" : "② 재흡수 · ③ 분비", "#78350f", "#f59e0b");
+      drawBox(W * 0.36, H * 0.58, W * 0.32, H * 0.24, currentStudyLevel() === "middle" ? "주변 혈관" : "세뇨관 모세혈관", "필요한 물질이 혈액으로 돌아감", "#7f1d1d", "#ef4444");
+      drawBox(W * 0.75, H * 0.22, W * 0.21, H * 0.6, currentStudyLevel() === "middle" ? "오줌 길 → 방광" : "콩팥 → 방광", currentStudyLevel() === "middle" ? "노폐물과 남은 물" : `오줌 생성 (ADH 모형 ${simState.adh}%)`, "#1e3a8a", "#60a5fa");
 
       drawFlowParticles(W * 0.28, H * 0.34, W * 0.36, H * 0.34, 4, filtSpeed, "#fbbf24", "여과");
       drawFlowParticles(W * 0.28, H * 0.38, W * 0.36, H * 0.38, 4, filtSpeed, "#38bdf8", "");
       drawFlowParticles(W * 0.28, H * 0.42, W * 0.36, H * 0.42, 3, filtSpeed, "#c084fc", "");
 
       drawFlowParticles(W * 0.28, H * 0.64, W * 0.36, H * 0.68, 4, filtSpeed * 0.9, "#ef4444", "단백질·혈구(비여과)");
-      drawFlowParticles(W * 0.44, H * 0.47, W * 0.44, H * 0.58, 4, 0.32, "#fbbf24", "포도당 100% 재흡수");
+      drawFlowParticles(W * 0.44, H * 0.47, W * 0.44, H * 0.58, 4, 0.32, "#fbbf24", currentStudyLevel() === "middle" ? "필요한 물질이 혈액으로" : "포도당 재흡수 (단순 모형)");
 
       const waterCount = Math.max(1, Math.round(1 + adhFactor * 5));
       drawFlowParticles(W * 0.56, H * 0.47, W * 0.56, H * 0.58, waterCount, 0.2 + adhFactor * 0.25, "#38bdf8", currentStudyLevel() === "middle" ? "물 재흡수" : "물 재흡수 신호↑");
-      drawFlowParticles(W * 0.64, H * 0.58, W * 0.64, H * 0.47, 2, 0.22, "#c084fc", "노폐물 분비");
+      drawFlowParticles(W * 0.64, H * 0.58, W * 0.64, H * 0.47, 2, 0.22, "#c084fc", currentStudyLevel() === "middle" ? "더 보낼 노폐물" : "노폐물 분비");
 
       const urineWater = Math.max(1, Math.round(6 - adhFactor * 4));
-      drawFlowParticles(W * 0.68, H * 0.34, W * 0.75, H * 0.34, 4, filtSpeed * 0.85, "#c084fc", "요소+물");
+      drawFlowParticles(W * 0.68, H * 0.34, W * 0.75, H * 0.34, 4, filtSpeed * 0.85, "#c084fc", currentStudyLevel() === "middle" ? "노폐물" : "요소 + 물");
       drawFlowParticles(W * 0.68, H * 0.39, W * 0.75, H * 0.39, urineWater, filtSpeed * 0.85, "#38bdf8", "");
 
       ctx.fillStyle = "#94a3b8";
