@@ -918,6 +918,18 @@
       .cat-btn:hover { transform: none; }
     }
   </style>
+  <style id="study-level-ui">
+    .chat-head-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+    .study-level-control { display:flex; align-items:center; gap:7px; color:var(--ink-soft); font-size:12px; font-weight:700; }
+    .study-level-control select { max-width:170px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); padding:6px 9px; font-weight:700; }
+    .study-level-control select:focus-visible { outline:3px solid rgb(15 118 110 / 25%); border-color:var(--brand); }
+    .sim-level-note { margin:0; padding:8px 11px; border:1px solid #dbeafe; border-radius:10px; background:#eff6ff; color:#1e3a5f; font-size:12px; line-height:1.5; }
+    @media (max-width:620px) {
+      .chat-head-controls { width:100%; justify-content:space-between; }
+      .study-level-control { flex:1; justify-content:space-between; }
+      .study-level-control select { max-width:190px; }
+    }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -1083,7 +1095,7 @@
 <text class="atlas-label" x="465" y="729" text-anchor="middle" dominant-baseline="central">방광</text>
 </g>
 </svg>
-              <div class="svg-hint">기관을 클릭하면 고등 생명과학Ⅰ 핵심 설명과 기관계 연계 원리를 볼 수 있습니다.</div>
+              <div class="svg-hint">기관을 선택하면 구조와 기능, 다른 기관계와의 연결을 확인할 수 있습니다.</div>
             </div>
 
             <div class="detail-col">
@@ -1105,6 +1117,7 @@
           </div>
 
           <div class="sim-canvas-wrap">
+            <p class="sim-level-note" id="simLevelNote">변인을 움직여 기관계 사이의 물질 이동을 살펴보세요. 수치는 실제 측정값이 아닌 개념 모형입니다.</p>
             <canvas id="builtinCanvas"></canvas>
             <div class="sim-telemetry" id="simTelemetry"></div>
           </div>
@@ -1131,8 +1144,7 @@
               <strong id="aiSimEmptyTitle">AI 실시간 시뮬레이션 뷰어</strong>
               <p id="aiSimEmptyDesc">
                 학생이 채팅창에서 기관계 원리를 질문하고 답변 아래의 <b>[🔬 시뮬레이션으로 보기]</b> 버튼을 클릭하면,
-                AnythingLLM에 설정된 AI 모델이 조작 가능한 HTML5 Canvas 시뮬레이션을 실시간 생성해 이곳에 표시합니다.
-                (생성된 주제는 자동 캐시되어 무료 API 호출을 아낍니다.)
+                AnythingLLM이 선택한 학습 수준에 맞춘 조작 가능한 시뮬레이션을 생성해 표시합니다. 생성 결과는 주제별로 저장되어 다시 열 때 재사용됩니다.
               </p>
             </div>
             <iframe id="aiSimFrame" sandbox="allow-scripts" title="AI 생성 시뮬레이션"></iframe>
@@ -1144,18 +1156,24 @@
       <section class="panel" aria-label="AI 튜터 채팅">
         <div class="panel-head">
           <h2>AI 기관계 튜터 (RAG)</h2>
-          <span class="badge neutral">에이전트 모드</span>
+          <div class="chat-head-controls">
+            <label class="study-level-control" for="studyLevel"><span>학습 수준</span>
+              <select id="studyLevel" aria-label="질문할 학습 수준">
+                <option value="middle">중학교 과학</option>
+                <option value="high" selected>고등학교 생명과학</option>
+              </select>
+            </label>
+            <span class="badge neutral">에이전트 모드</span>
+          </div>
         </div>
 
-        <div class="mode-hint-bar">
-          <span>RAG 자료를 바탕으로 답변하며, AnythingLLM 에이전트 도구를 사용할 수 있습니다.</span>
-        </div>
+        <div class="mode-hint-bar"><span id="studyLevelHint">선택한 학습 수준에 맞춰 RAG 자료를 바탕으로 답변합니다.</span></div>
 
         <div class="quick-prompts">
-          <button class="quick-btn" type="button" data-q="정맥혈은 왜 파란색으로 보이나요? 교과서 그림과 실제 혈액 색을 RAG 자료를 바탕으로 설명해 주세요.">정맥혈 파란색 오개념</button>
+          <button class="quick-btn" type="button" data-q="정맥혈은 왜 파란색으로 그려지나요? 실제 혈액의 색과 함께 설명해 주세요.">정맥혈 파란색 오개념</button>
           <button class="quick-btn" type="button" data-q="격렬하게 운동할 때 소화계, 순환계, 호흡계, 배설계는 어떻게 통합적으로 작용하나요?">운동 시 4대 기관계 상호작용</button>
-          <button class="quick-btn" type="button" data-q="소장 융털에서 포도당과 지방산이 각각 심장까지 이동하는 경로를 비교해 주세요.">소장 융털 양분 흡수 경로</button>
-          <button class="quick-btn" type="button" data-q="네프론에서 포도당이 100% 재흡수되는 원리와 항이뇨호르몬(ADH)의 작용을 알려주세요.">네프론 재흡수와 ADH</button>
+          <button class="quick-btn" type="button" data-q="소장에서 흡수된 양분은 혈액을 통해 어떻게 온몸으로 이동하나요?">소장 융털 양분 흡수 경로</button>
+          <button class="quick-btn" type="button" data-q="콩팥은 혈액에서 필요한 물질을 다시 흡수하고 오줌을 어떻게 만드나요?">네프론 재흡수와 ADH</button>
         </div>
 
         <div class="chat-body">
@@ -1323,6 +1341,20 @@
       }
     };
 
+    const MIDDLE_ORGAN_CONTENT = {
+      mouth: { summary: ["이와 혀가 음식물을 잘게 부수고 섞습니다. 침은 녹말의 소화를 시작합니다.", "식도는 음식물을 위로 보내는 관이며, 벽의 꿈틀 운동(연동 운동)으로 음식물이 이동합니다."], interaction: "음식물이 잘게 부서지고 소화되면 소장에서 양분이 흡수되어 혈액을 통해 온몸으로 이동합니다.", tip: "음식물이 식도를 내려가는 것은 중력만으로 되는 것이 아니라 식도 벽의 움직임도 돕습니다." },
+      stomach: { summary: ["위는 음식물을 잠시 저장하고 근육 운동으로 섞습니다.", "위액은 음식물 소화를 돕고, 단백질 소화가 시작됩니다."], interaction: "위에서 더 잘게 섞인 음식물은 소장으로 이동하고, 소장에서 양분이 흡수됩니다.", tip: "음식물은 위에서 모두 흡수되는 것이 아니라 대부분 소장에서 양분으로 흡수됩니다." },
+      liver: { summary: ["간은 담즙을 만들어 지방이 소화되기 쉽게 도우며, 담즙은 쓸개에 저장되었다가 소장으로 나옵니다.", "간은 몸에 해로운 암모니아를 오줌으로 내보내기 쉬운 요소로 바꿉니다."], interaction: "소장에서 흡수된 양분은 혈액을 통해 간으로 이동할 수 있고, 간에서 만들어진 요소는 혈액을 타고 콩팥으로 이동합니다.", tip: "담즙은 지방을 잘게 퍼뜨려 소화를 돕지만 소화 효소는 아닙니다. 요소는 간에서 만들어집니다." },
+      pancreas: { summary: ["이자는 소화액을 소장으로 보내 음식물 속 양분이 더 잘 분해되도록 돕습니다.", "이자는 혈액 속 포도당 양을 조절하는 호르몬도 만듭니다."], interaction: "이자의 소화액은 소장에서 음식물 소화를 돕고, 혈액으로 나온 호르몬은 온몸의 세포에 영향을 줍니다.", tip: "이자는 소화에 필요한 물질을 소장으로 보내고, 호르몬은 혈액으로 보냅니다." },
+      small_intestine: { summary: ["소장에서는 음식물 속 양분이 몸에 흡수될 수 있는 작은 물질로 소화됩니다.", "소장 안쪽의 주름과 융털은 양분을 흡수하는 넓은 표면을 만듭니다."], interaction: "흡수된 양분은 혈액을 통해 온몸의 세포로 이동해 에너지를 얻거나 몸을 만드는 데 쓰입니다.", tip: "소화는 음식물을 잘게 분해하는 과정이고, 흡수는 분해된 양분이 몸속으로 들어오는 과정입니다." },
+      large_intestine: { summary: ["대장은 소화되고 남은 찌꺼기에서 물을 흡수합니다.", "남은 찌꺼기는 대변이 되어 항문으로 나갑니다."], interaction: "대장이 물을 흡수하면 몸속 수분을 유지하는 데 도움이 됩니다. 대변은 소화되지 않은 찌꺼기입니다.", tip: "대변이 몸 밖으로 나가는 것은 소화되지 않은 찌꺼기의 ‘배출’이고, 오줌으로 노폐물을 내보내는 ‘배설’과 다릅니다." },
+      heart: { summary: ["심장은 근육으로 된 펌프처럼 수축하고 이완하며 혈액을 움직입니다.", "혈액은 심장에서 폐로 갔다가 다시 심장으로 오고, 심장에서 온몸으로 이동합니다."], interaction: "혈액은 폐에서 받은 산소와 소화기관에서 흡수된 양분을 세포로 운반하고, 세포에서 생긴 이산화탄소를 폐 쪽으로 옮깁니다.", tip: "혈관 이름은 혈액의 색이 아니라 심장에서 나가거나 심장으로 들어오는 방향을 기준으로 붙습니다." },
+      vessels: { summary: ["동맥은 심장에서 나가는 혈관이고, 정맥은 심장으로 들어오는 혈관입니다.", "모세혈관은 매우 가늘며 혈액과 세포 사이에서 산소·이산화탄소와 양분이 오갑니다."], interaction: "모세혈관은 폐, 소장, 콩팥과 온몸의 세포에서 물질이 교환되는 장소입니다.", tip: "정맥혈도 실제로는 붉은색입니다. 그림에서 파란색은 산소가 적은 혈액을 구분하는 표시입니다." },
+      lungs: { summary: ["숨을 들이쉴 때 갈비뼈와 가로막(횡격막)이 움직이며 공기가 폐로 들어옵니다.", "폐포에서 공기 속 산소는 혈액으로 이동하고, 혈액 속 이산화탄소는 폐포로 이동합니다."], interaction: "혈액은 폐에서 받은 산소를 세포로 옮기고, 세포에서 생긴 이산화탄소를 폐로 가져와 숨을 내쉴 때 몸 밖으로 내보냅니다.", tip: "날숨에도 산소와 질소, 수증기가 들어 있습니다. 이산화탄소만 나오는 것은 아닙니다." },
+      kidney: { summary: ["콩팥은 혈액에서 노폐물과 필요 이상의 물질을 걸러 오줌을 만듭니다.", "콩팥의 가느다란 관에서는 몸에 필요한 물과 물질을 다시 흡수하고, 더 내보낼 물질을 오줌 쪽으로 보냅니다."], interaction: "간에서 만들어진 요소와 몸에 남은 물·염류는 혈액을 타고 콩팥에 도착합니다. 콩팥은 필요한 물질을 되돌려 보내고 노폐물을 오줌으로 내보냅니다.", tip: "콩팥은 오줌을 만드는 곳이고, 요소는 간에서 만들어져 혈액을 거쳐 콩팥으로 옵니다." },
+      bladder: { summary: ["콩팥에서 만들어진 오줌은 오줌관(요관)을 지나 방광에 모입니다.", "방광은 오줌을 잠시 저장했다가 요도를 통해 몸 밖으로 내보냅니다."], interaction: "콩팥이 혈액 속 노폐물과 필요 이상의 물질을 걸러 오줌을 만들고, 방광은 오줌이 나가기 전까지 저장합니다.", tip: "방광은 오줌을 저장하는 곳이며, 오줌의 성분을 걸러 만드는 곳은 콩팥입니다." }
+    };
+
     const SYSTEM_LIST = ["digestive", "circulatory", "respiratory", "excretory"];
     const ORGAN_KEYWORDS = {
       mouth: ["입", "식도", "아밀레이스", "침샘"],
@@ -1362,6 +1394,26 @@
     const organCardEl = document.getElementById("organCard");
     const syncBannerEl = document.getElementById("syncBanner");
     const syncTextEl = document.getElementById("syncText");
+    const studyLevelSelect = document.getElementById("studyLevel");
+    const studyLevelHint = document.getElementById("studyLevelHint");
+    const simLevelNote = document.getElementById("simLevelNote");
+
+    function currentStudyLevel() {
+      return studyLevelSelect.value === "middle" ? "middle" : "high";
+    }
+
+    function updateStudyLevelUI() {
+      const middle = currentStudyLevel() === "middle";
+      studyLevelHint.textContent = middle
+        ? "중학교 과학 수준으로 쉬운 말과 개념 흐름을 중심으로 설명합니다. 연결된 RAG 교재를 우선 참고합니다."
+        : "고등학교 생명과학 수준으로 핵심 개념과 필요한 심화 원리를 설명합니다. 연결된 RAG 교재를 우선 참고합니다.";
+      simLevelNote.textContent = middle
+        ? "중학교 과학 개념 모형입니다. 변인을 바꾸며 기관계 사이의 물질 이동을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다."
+        : "고등학교 생명과학 개념 모형입니다. 변인을 바꾸며 기관계 통합과 생리 조절의 경향을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.";
+      renderExplorer();
+      setupBuiltinControls();
+    }
+    studyLevelSelect.addEventListener("change", updateStudyLevelUI);
     const messagesEl = document.getElementById("messages");
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
@@ -1513,21 +1565,23 @@
 
       const o = ORGANS[selectedOrganId];
       if (!o) return;
+      const content = currentStudyLevel() === "middle" ? MIDDLE_ORGAN_CONTENT[selectedOrganId] : o;
+      const levelName = currentStudyLevel() === "middle" ? "중학교 과학" : "고등학교 생명과학";
       organCardEl.innerHTML = `
         <div class="organ-title-row">
           <h3>${o.name}</h3>
           <span class="sys-pill ${o.sys}">${SYSTEM_NAMES[o.sys]}</span>
         </div>
         <div class="info-block">
-          <h4>📌 구조와 핵심 기능 (생명과학Ⅰ)</h4>
-          <ul>${o.summary.map((line) => `<li>${line}</li>`).join("")}</ul>
+          <h4>📌 구조와 핵심 기능 (${levelName})</h4>
+          <ul>${content.summary.map((line) => `<li>${line}</li>`).join("")}</ul>
         </div>
         <div class="info-block">
           <h4>🔗 다른 기관계와의 상호작용</h4>
-          <p>${o.interaction}</p>
+          <p>${content.interaction}</p>
         </div>
         <div class="tip-block">
-          <strong>⚠️ 개념 체크:</strong> ${o.tip}
+          <strong>💡 개념 확인:</strong> ${content.tip}
         </div>
         <div class="card-actions">
           <button class="btn-primary" type="button" id="askOrganBtn">💬 AI에게 질문하기</button>
@@ -1588,7 +1642,7 @@
       if (currentPreset === "integrated") {
         controlsEl.innerHTML = `
           <div class="slider-item">
-            <label><span>🏃 운동 강도 (세포호흡 요구량)</span><span id="valExercise">${simState.exercise}%</span></label>
+            <label><span>🏃 운동 강도 (${currentStudyLevel() === "middle" ? "에너지 필요량" : "세포호흡 요구량"})</span><span id="valExercise">${simState.exercise}%</span></label>
             <input type="range" min="10" max="100" value="${simState.exercise}" id="slExercise">
           </div>
           <div class="slider-item">
@@ -1607,11 +1661,11 @@
       } else if (currentPreset === "gas") {
         controlsEl.innerHTML = `
           <div class="slider-item">
-            <label><span>🫁 폐 환기량 (호흡수·깊이)</span><span id="valVent">${simState.ventilation}%</span></label>
+            <label><span>🫁 ${currentStudyLevel() === "middle" ? "숨 쉬는 정도" : "폐 환기량 (호흡수·깊이)"}</span><span id="valVent">${simState.ventilation}%</span></label>
             <input type="range" min="20" max="100" value="${simState.ventilation}" id="slVent">
           </div>
           <div class="slider-item">
-            <label><span>🔥 조직 세포 호흡 속도</span><span id="valMeta">${simState.metabolism}%</span></label>
+            <label><span>🔥 ${currentStudyLevel() === "middle" ? "세포의 에너지 사용" : "조직 세포 호흡 속도"}</span><span id="valMeta">${simState.metabolism}%</span></label>
             <input type="range" min="20" max="100" value="${simState.metabolism}" id="slMeta">
           </div>
         `;
@@ -1630,7 +1684,7 @@
             <input type="range" min="20" max="100" value="${simState.bloodPressure}" id="slBp">
           </div>
           <div class="slider-item">
-            <label><span>💧 항이뇨호르몬(ADH) 분비량</span><span id="valAdh">${simState.adh}%</span></label>
+            <label><span>💧 ${currentStudyLevel() === "middle" ? "몸의 물 보존 조절" : "항이뇨호르몬(ADH) 분비량"}</span><span id="valAdh">${simState.adh}%</span></label>
             <input type="range" min="0" max="100" value="${simState.adh}" id="slAdh">
           </div>
         `;
@@ -1655,7 +1709,7 @@
         telemetryEl.innerHTML = `
           <div class="metric-box"><span>심박수 (순환계)</span><strong>${bpm} 회/분</strong></div>
           <div class="metric-box"><span>호흡수 (호흡계)</span><strong>${rr} 회/분</strong></div>
-          <div class="metric-box"><span>세포호흡 ATP 지수</span><strong>${atp} / 100</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "세포의 에너지 모형 지수" : "세포호흡 ATP 모형 지수"}</span><strong>${atp} / 100</strong></div>
           <div class="metric-box"><span>요소 생성·배설 속도</span><strong>${urea} g/h</strong></div>
         `;
       } else if (currentPreset === "gas") {
@@ -1664,10 +1718,10 @@
         const tisCO2 = Math.round(44 + simState.metabolism * 0.14);
         const alvCO2 = Math.max(30, Math.round(46 - simState.ventilation * 0.12));
         telemetryEl.innerHTML = `
-          <div class="metric-box"><span>폐포 O₂ 분압</span><strong>${alvO2} mmHg</strong></div>
-          <div class="metric-box"><span>조직 세포 O₂ 분압</span><strong>${tisO2} mmHg</strong></div>
-          <div class="metric-box"><span>조직 세포 CO₂ 분압</span><strong>${tisCO2} mmHg</strong></div>
-          <div class="metric-box"><span>폐포 CO₂ 분압</span><strong>${alvCO2} mmHg</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "폐포의 산소 모형 지수" : "폐포 O₂ 분압 모형값"}</span><strong>${alvO2}${currentStudyLevel() === "middle" ? "" : " mmHg"}</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "세포의 산소 모형 지수" : "조직 세포 O₂ 분압 모형값"}</span><strong>${tisO2}${currentStudyLevel() === "middle" ? "" : " mmHg"}</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "세포의 이산화탄소 모형 지수" : "조직 세포 CO₂ 분압 모형값"}</span><strong>${tisCO2}${currentStudyLevel() === "middle" ? "" : " mmHg"}</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "폐포의 이산화탄소 모형 지수" : "폐포 CO₂ 분압 모형값"}</span><strong>${alvCO2}${currentStudyLevel() === "middle" ? "" : " mmHg"}</strong></div>
         `;
       } else {
         const gfr = Math.round(75 + simState.bloodPressure * 0.85);
@@ -1676,9 +1730,9 @@
         const osm = Math.round(250 + simState.adh * 8.5);
         telemetryEl.innerHTML = `
           <div class="metric-box"><span>사구체 여과율</span><strong>${gfr} mL/분</strong></div>
-          <div class="metric-box"><span>포도당 재흡수율</span><strong>100% (능동수송)</strong></div>
-          <div class="metric-box"><span>수분 재흡수율</span><strong>${waterReab}%</strong></div>
-          <div class="metric-box"><span>오줌 생성량 · 삼투압</span><strong>${urineVol} L/일 · ${osm}</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "필요한 물질의 이동" : "포도당 재흡수 모형"}</span><strong>${currentStudyLevel() === "middle" ? "혈액으로 돌아감" : "100% (단순 모형)"}</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "물의 재흡수 모형 지수" : "수분 재흡수 모형 지수"}</span><strong>${waterReab}%</strong></div>
+          <div class="metric-box"><span>${currentStudyLevel() === "middle" ? "오줌 생성 모형값" : "오줌량 · 조절 모형값"}</span><strong>${urineVol} L/일${currentStudyLevel() === "middle" ? "" : ` · 지수 ${osm}`}</strong></div>
         `;
       }
     }
@@ -1809,7 +1863,7 @@
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "bold 12px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("기체는 항상 분압이 높은 곳 → 낮은 곳으로 단순 확산(ATP 미소비)합니다", W / 2, 24);
+      ctx.fillText(currentStudyLevel() === "middle" ? "산소와 이산화탄소는 폐포와 혈액, 세포 사이에서 이동합니다" : "기체는 분압이 높은 곳에서 낮은 곳으로 확산합니다", W / 2, 24);
 
       drawBox(leftX, H * 0.18, bw, H * 0.62, "🫁 폐포 (외호흡)", `PO₂ ${alvO2} / PCO₂ ${alvCO2}`, "#0c4a6e", "#38bdf8");
       drawBox(rightX, H * 0.18, bw, H * 0.62, "🔥 조직 세포 (내호흡)", `PO₂ ${tisO2} / PCO₂ ${tisCO2}`, "#064e3b", "#10b981");
@@ -1856,12 +1910,12 @@
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "11.5px sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("● 적혈구·단백질(여과 안됨)   ● 포도당(100% 재흡수)   ● 물(ADH 비례 재흡수)   ● 요소(배설)", 14, 22);
+      ctx.fillText(currentStudyLevel() === "middle" ? "● 혈액 속 필요한 물질   ● 물(다시 흡수)   ● 노폐물(오줌으로 이동)" : "● 혈구·단백질(여과 안 됨)   ● 포도당(재흡수)   ● 물(조절에 따른 재흡수)   ● 요소(배설)", 14, 22);
 
       drawBox(W * 0.04, H * 0.22, W * 0.24, H * 0.48, "사구체 · 보먼주머니", "① 혈압 차 여과", "#4c1d95", "#a78bfa");
       drawBox(W * 0.36, H * 0.22, W * 0.32, H * 0.25, "세뇨관 (원뇨 이동)", "② 재흡수 · ③ 분비", "#78350f", "#f59e0b");
       drawBox(W * 0.36, H * 0.58, W * 0.32, H * 0.24, "세뇨관 모세혈관", "필요 물질 혈액 복귀", "#7f1d1d", "#ef4444");
-      drawBox(W * 0.75, H * 0.22, W * 0.21, H * 0.6, "집합관 → 방광", `오줌 생성 (ADH ${simState.adh}%)`, "#1e3a8a", "#60a5fa");
+      drawBox(W * 0.75, H * 0.22, W * 0.21, H * 0.6, "콩팥 → 방광", currentStudyLevel() === "middle" ? "걸러진 노폐물과 여분의 물" : `오줌 생성 (ADH 모형 ${simState.adh}%)`, "#1e3a8a", "#60a5fa");
 
       drawFlowParticles(W * 0.28, H * 0.34, W * 0.36, H * 0.34, 4, filtSpeed, "#fbbf24", "여과");
       drawFlowParticles(W * 0.28, H * 0.38, W * 0.36, H * 0.38, 4, filtSpeed, "#38bdf8", "");
@@ -1871,7 +1925,7 @@
       drawFlowParticles(W * 0.44, H * 0.47, W * 0.44, H * 0.58, 4, 0.32, "#fbbf24", "포도당 100% 재흡수");
 
       const waterCount = Math.max(1, Math.round(1 + adhFactor * 5));
-      drawFlowParticles(W * 0.56, H * 0.47, W * 0.56, H * 0.58, waterCount, 0.2 + adhFactor * 0.25, "#38bdf8", "수분 재흡수(ADH↑)");
+      drawFlowParticles(W * 0.56, H * 0.47, W * 0.56, H * 0.58, waterCount, 0.2 + adhFactor * 0.25, "#38bdf8", currentStudyLevel() === "middle" ? "물 재흡수" : "물 재흡수 신호↑");
       drawFlowParticles(W * 0.64, H * 0.58, W * 0.64, H * 0.47, 2, 0.22, "#c084fc", "노폐물 분비");
 
       const urineWater = Math.max(1, Math.round(6 - adhFactor * 4));
@@ -1881,7 +1935,7 @@
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11.5px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("ADH 분비가 증가하면 수분 재흡수가 촉진되어 오줌량은 감소하고 오줌 삼투압은 높아집니다.", W / 2, H - 12);
+      ctx.fillText(currentStudyLevel() === "middle" ? "몸에 물이 부족할수록 콩팥은 물을 더 많이 다시 흡수해 오줌을 적게 만듭니다." : "물 보존 신호가 커지면 수분 재흡수는 증가하고 오줌량은 감소하는 경향이 있습니다.", W / 2, H - 12);
     }
 
     let lastFrameTime = performance.now();
@@ -1972,7 +2026,7 @@
         const res = await fetch("/api/simulate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ topic, context: lastBotContext }),
+          body: JSON.stringify({ topic, context: lastBotContext, studyLevel: currentStudyLevel() }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "시뮬레이션 생성에 실패했습니다.");
@@ -2076,6 +2130,7 @@
             message,
             sessionId,
             mode: "automatic",
+            studyLevel: currentStudyLevel(),
             attachments: encodedAttachments,
           }),
         });
@@ -2326,6 +2381,7 @@
     );
     renderExplorer();
     setupBuiltinControls();
+    updateStudyLevelUI();
     checkConnection();
     requestAnimationFrame(animateBuiltin);
   </script>
