@@ -860,6 +860,17 @@
     .send-btn:hover { background: var(--brand-dark); }
     button:disabled, textarea:disabled { opacity: 0.55; cursor: wait; }
 
+    .saved-chat-dialog { width: min(520px, calc(100vw - 32px)); max-height: min(72vh, 680px); padding: 0; border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--panel); box-shadow: 0 24px 72px rgb(15 23 42 / 24%); }
+    .saved-chat-dialog::backdrop { background: rgb(15 23 42 / 46%); backdrop-filter: blur(3px); }
+    .saved-chat-picker { display: grid; gap: 12px; padding: 20px; }
+    .saved-chat-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .saved-chat-picker-head h2 { margin: 0; font-size: 18px; }
+    .saved-chat-list { display: grid; gap: 8px; max-height: 52vh; overflow: auto; }
+    .saved-chat-option { display: grid; gap: 4px; width: 100%; padding: 12px 14px; text-align: left; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: #fff; cursor: pointer; }
+    .saved-chat-option:hover, .saved-chat-option:focus-visible { border-color: var(--brand); background: var(--brand-soft); }
+    .saved-chat-option-title { font-weight: 700; }
+    .saved-chat-option-meta { color: var(--muted); font-size: 12px; }
+
     #fileInput { display: none; }
 
     @media (max-width: 1024px) {
@@ -3774,7 +3785,7 @@ function buildFilmHtml(plan, source, level, urls) {
 }
 
 let filmRequest;
-function showFilm(record, level, cached) {
+function showFilm(record, level, cached, fallbackMessage = "") {
   const source = record.model ? "AI가 구성한 관찰 순서" : record.matched ? "관련 기본 장면" : "기본 기관계 개요";
   lastSimHtml = buildFilmHtml(record.plan, source, level, organFilmUrls);
   aiSimFrame.srcdoc = lastSimHtml;
@@ -3784,7 +3795,7 @@ function showFilm(record, level, cached) {
   aiSimSpinner.style.display = "none";
   aiSimStatusText.textContent = record.model
     ? (cached ? "저장된 AI 시뮬레이션" : "AI 시뮬레이션") + " · " + record.plan.title
-    : (record.matched ? "AI 결과를 받지 못해 관련 기본 장면을 표시합니다." : "AI 결과를 받지 못해 기본 기관계 개요를 표시합니다.");
+    : (record.matched ? "AI 응답을 받지 못해 관련 기본 장면을 표시합니다." : "AI 응답을 받지 못해 기본 기관계 개요를 표시합니다.") + (fallbackMessage ? " · " + fallbackMessage : "");
   regenSimBtn.disabled = false;
   saveSimBtn.disabled = false;
 }
@@ -3819,6 +3830,7 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
   saveSimBtn.disabled = true;
 
   let record;
+  let fallbackMessage = "";
   try {
     const res = await fetch("/api/simulate", {
       method: "POST",
@@ -3826,15 +3838,17 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
       body: JSON.stringify({ topic, context: filmContract(topic, lastBotContext, level), studyLevel: level }),
       signal: request.signal
     });
-    if (!res.ok) throw new Error("시뮬레이션 응답 오류");
-    const plan = readFilmPlan(await res.json());
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || `시뮬레이션 응답 오류 (HTTP ${res.status})`);
+    const plan = readFilmPlan(payload);
     if (plan) {
       record = { plan, model: true };
       simCache.set(cacheKey, record);
       if (simCache.size > 16) simCache.delete(simCache.keys().next().value);
-    }
+    } else fallbackMessage = "AI 응답 형식이 맞지 않아 기본 장면을 표시합니다.";
   } catch (error) {
     if (request.signal.aborted) return;
+    fallbackMessage = filmPlain(error?.message, 110) || "잠시 후 다시 생성해 주세요.";
   } finally {
     if (filmRequest === request) {
       filmRequest = undefined;
@@ -3842,7 +3856,7 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
     }
   }
   if (request.signal.aborted) return;
-  showFilm(record || exampleFilm(topic), level, false);
+  showFilm(record || exampleFilm(topic), level, false, fallbackMessage);
 }
 
     /* =========================================================
@@ -4085,9 +4099,42 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
     }
     function loadSavedChat() {
       const chats = readSavedChats(); if (!chats.length) { alert("저장된 대화가 없습니다."); return; }
-      const answer = prompt("불러올 대화 번호를 입력하세요.\\n\\n" + chats.map((chat, i) => (i + 1) + ". " + chat.savedAt + " · " + chat.title).join("\\n"));
-      if (!answer) return; const chat = chats[Number(answer) - 1]; if (!chat) { alert("목록의 번호를 입력해 주세요."); return; }
-      messagesEl.replaceChildren(); for (const entry of chat.entries || []) { if (entry.role === "user") addUserMessage(entry.text); else addBotMessage(entry.text); } messagesEl.scrollTop = messagesEl.scrollHeight;
+      let dialog = document.getElementById("savedChatDialog");
+      if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.id = "savedChatDialog";
+        dialog.className = "saved-chat-dialog";
+        dialog.setAttribute("aria-labelledby", "savedChatDialogTitle");
+        dialog.innerHTML = '<div class="saved-chat-picker"><div class="saved-chat-picker-head"><h2 id="savedChatDialogTitle">저장한 대화 불러오기</h2><button class="btn-secondary" type="button" data-close-saved-chat>닫기</button></div><div class="saved-chat-list" data-saved-chat-list></div></div>';
+        dialog.querySelector("[data-close-saved-chat]").addEventListener("click", () => dialog.close());
+        document.body.appendChild(dialog);
+      }
+      const list = dialog.querySelector("[data-saved-chat-list]");
+      list.replaceChildren();
+      chats.forEach((chat, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "saved-chat-option";
+        const title = document.createElement("span");
+        title.className = "saved-chat-option-title";
+        title.textContent = chat.title || `저장한 대화 ${index + 1}`;
+        const meta = document.createElement("span");
+        meta.className = "saved-chat-option-meta";
+        meta.textContent = `${chat.savedAt || "저장 시간 정보 없음"} · ${(chat.entries || []).length}개 메시지`;
+        button.append(title, meta);
+        button.addEventListener("click", () => {
+          messagesEl.replaceChildren();
+          for (const entry of chat.entries || []) {
+            if (!entry || typeof entry.text !== "string") continue;
+            if (entry.role === "user") addUserMessage(entry.text);
+            else if (entry.role === "bot") addBotMessage(entry.text);
+          }
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+          dialog.close();
+        });
+        list.appendChild(button);
+      });
+      if (!dialog.open) dialog.showModal();
     }
     saveChatBtn.addEventListener("click", saveCurrentChat); loadChatBtn.addEventListener("click", loadSavedChat);
     function addBotMessage(text) {
