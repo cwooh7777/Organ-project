@@ -3619,18 +3619,11 @@ function exampleFilm(topic) {
 }
 
 function filmContract(topic, context, level) {
-  const choices = Object.entries(filmScenes).map(([key, [title]]) => key + "=" + title).join(" / ");
-  const format = '<script type="application/json" id="organ-film-plan">{"title":"학습 제목","steps":[{"scene":"renal_filter","title":"단계 제목","caption":"그림에서 관찰할 과학 개념을 설명하는 문장","seconds":8}]}</' + 'script>';
   return [
-    "기관계 시뮬레이션의 장면 계획을 작성하세요. 렌더링은 앱이 담당합니다.",
-    "중요: 응답이 HTML이어야 하면 아래 JSON 스크립트 요소를 HTML body 안에 포함하세요. JSON에는 실제 주제에 맞는 값을 넣으세요. 자체 Javascript, 이미지, Canvas 코드는 작성할 필요가 없습니다.",
-    format,
-    "steps에는 1~4개 장면을 넣으세요. scene은 아래 허용 키 하나만 사용하고, 실제로 그 장면에서 볼 수 있는 현상만 설명하세요. seconds는 5~16 사이의 숫자입니다.",
-    "사용할 수 있는 장면: " + choices,
+    "시뮬레이션 주제: " + topic,
     "학습 수준: " + (level === "middle" ? "중학생" : "고등학생"),
-    "요청 주제: " + topic,
-    context ? "최근 학습 답변 (사실 참고용): " + String(context).slice(0, 3200) : ""
-  ].join("\n");
+    context ? "최근 학습 답변 (사실 참고용): " + String(context).slice(0, 2200) : ""
+  ].filter(Boolean).join("\n");
 }
 
 function safeFilmJson(data) {
@@ -3870,17 +3863,40 @@ function buildFilmHtml(plan, source, level, urls) {
     '</div></main><script>' + script + '</' + 'script></body></html>';
 }
 
+function readGeneratedSimulationHtml(payload) {
+  let raw = typeof payload?.html === "string" ? payload.html : "";
+  if (!raw || raw.length > 650_000) return null;
+  raw = raw.trim();
+  const start = raw.search(/<!doctype\s+html|<html\b/i);
+  if (start >= 0) raw = raw.slice(start);
+  const match = raw.match(/(?:<!doctype\s+html[\s\S]*?<\/html\s*>|<html\b[\s\S]*?<\/html\s*>)/i);
+  if (!match || match[0].length < 100) return null;
+  let html = match[0];
+  html = html.replace(/<meta\b(?=[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy)[^>]*>/gi, "");
+  html = html.replace(/<base\b[^>]*>/gi, "").replace(/<link\b[^>]*>/gi, "");
+  html = html.replace(/<script\b(?=[^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+  html = html.replace(/<(iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  const policy = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src \'none\'; object-src \'none\'; frame-src \'none\'; worker-src \'none\'; base-uri \'none\'; form-action \'none\'">';
+  if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, tag => tag + policy);
+  else html = html.replace(/<html\b[^>]*>/i, tag => tag + "<head>" + policy + "</head>");
+  return html;
+}
+
 let filmRequest;
 function showFilm(record, level, cached, fallbackMessage = "") {
   const source = record.model ? "AI가 구성한 관찰 순서" : record.matched ? "관련 기본 장면" : "기본 기관계 개요";
-  lastSimHtml = buildFilmHtml(record.plan, source, level, organFilmUrls);
+  lastSimHtml = record.html ? readGeneratedSimulationHtml({ html: record.html }) : buildFilmHtml(record.plan, source, level, organFilmUrls);
+  if (!lastSimHtml) {
+    record = exampleFilm(lastSimTopic);
+    lastSimHtml = buildFilmHtml(record.plan, record.matched ? "관련 기본 장면" : "기본 기관계 개요", level, organFilmUrls);
+  }
   aiSimFrame.srcdoc = lastSimHtml;
   aiSimFrame.classList.add("ready");
   aiSimFrame.setAttribute("aria-busy", "false");
   aiSimEmpty.style.display = "none";
   aiSimSpinner.style.display = "none";
   aiSimStatusText.textContent = record.model
-    ? (cached ? "저장된 AI 시뮬레이션" : "AI 시뮬레이션") + " · " + record.plan.title
+    ? (cached ? "저장된 AI 시뮬레이션" : "AI 시뮬레이션") + " · " + (record.title || record.plan?.title || lastSimTopic)
     : (record.matched ? "AI 응답을 받지 못해 관련 기본 장면을 표시합니다." : "AI 응답을 받지 못해 기본 기관계 개요를 표시합니다.") + (fallbackMessage ? " · " + fallbackMessage : "");
   regenSimBtn.disabled = false;
   saveSimBtn.disabled = false;
@@ -3908,7 +3924,7 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
   aiSimFrame.setAttribute("aria-busy", "true");
   aiSimEmpty.style.display = "flex";
   aiSimSpinner.style.display = "block";
-  aiSimEmptyTitle.textContent = "AI가 관찰 순서를 구성하고 있습니다.";
+  aiSimEmptyTitle.textContent = "AI가 질문에 맞는 시뮬레이션을 직접 설계하고 있습니다.";
   aiSimEmptyDesc.textContent = topic;
   aiSimStatusText.textContent = "생성 중 · " + topic;
   aiSimBtn.disabled = true;
@@ -3926,12 +3942,12 @@ async function requestAiSimulation(rawTopic, forceRegen = false) {
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || `시뮬레이션 응답 오류 (HTTP ${res.status})`);
-    const plan = readFilmPlan(payload);
-    if (plan) {
-      record = { plan, model: true };
+    const html = readGeneratedSimulationHtml(payload);
+    if (html) {
+      record = { html, title: filmPlain(payload.topic || topic, 100), model: true };
       simCache.set(cacheKey, record);
       if (simCache.size > 16) simCache.delete(simCache.keys().next().value);
-    } else fallbackMessage = "AI 응답 형식이 맞지 않아 기본 장면을 표시합니다.";
+    } else fallbackMessage = "생성된 HTML 시뮬레이션을 표시할 수 없어 기본 장면을 표시합니다.";
   } catch (error) {
     if (request.signal.aborted) return;
     fallbackMessage = filmPlain(error?.message, 110) || "잠시 후 다시 생성해 주세요.";
