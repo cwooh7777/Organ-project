@@ -159,6 +159,7 @@ async function chat(request, response) {
     const attachments = normalizeAttachments(body.attachments);
     let message = typeof body.message === "string" ? body.message.trim() : "";
     const requestedMode = "automatic";
+    const studyLevel = normalizeStudyLevel(body.studyLevel);
     const sessionId =
       typeof body.sessionId === "string" && body.sessionId.trim()
         ? body.sessionId.trim().slice(0, 128)
@@ -173,7 +174,7 @@ async function chat(request, response) {
     }
 
     const payload = {
-      message: prepareChatMessage(message),
+      message: addStudyLevelGuidance(prepareChatMessage(message), studyLevel),
       mode: requestedMode,
       sessionId,
     };
@@ -248,7 +249,7 @@ async function chat(request, response) {
     }
 
     const sources = collectSources(data);
-    sendJson(response, 200, { textResponse, files, sources, mode: requestedMode });
+    sendJson(response, 200, { textResponse, files, sources, mode: requestedMode, studyLevel });
   } catch (error) {
     if (error.name === "AbortError") {
       return sendJson(response, 504, {
@@ -281,6 +282,7 @@ async function generateSimulation(request, response) {
   try {
     const body = await readJson(request);
     const topic = typeof body.topic === "string" ? body.topic.trim() : "";
+    const studyLevel = normalizeStudyLevel(body.studyLevel);
     const context =
       typeof body.context === "string" ? body.context.trim().slice(0, 500) : "";
 
@@ -290,18 +292,23 @@ async function generateSimulation(request, response) {
       });
     }
 
+    const levelLabel = studyLevel === "middle" ? "중학교 과학" : "고등학교 생명과학";
     const simPrompt = [
-      "당신은 고등학교 생명과학Ⅰ 인터랙티브 웹 시뮬레이션 개발자입니다.",
+      `당신은 ${levelLabel} 교육과정에 맞는 인터랙티브 시뮬레이션 개발자입니다.`,
+      `[학습 수준: ${studyLevel}]`,
+      studyLevel === "middle"
+        ? "중학교 수준에서는 ATP, ADH, 막전위, 음성 피드백, 분압, 삼투압 등 고등 전문 용어를 화면에 표시하지 마세요. 직관적인 원인과 결과를 보여 주세요."
+        : "고등학교 수준에서는 핵심 개념과 생리학적 기전을 구분하고, 심화 용어는 필요할 때만 설명하세요.",
       `다음 주제에 대한 단일 HTML 파일 시뮬레이션을 작성하세요: "${topic}"`,
       context ? `참고 맥락: ${context}` : "",
       "",
       "[필수 규칙]",
-      "1. 외부 라이브러리나 CDN(Three.js, Chart.js 등)을 절대 불러오지 말고 순수 HTML5 <canvas>, CSS, 바닐라 JavaScript만 사용하세요.",
-      "2. requestAnimationFrame으로 물질 이동, 수축/이완, 분압 확산, 여과/재흡수 등이 실제로 움직이는 애니메이션을 구현하세요.",
-      "3. 변인 조절용 슬라이더(<input type='range'>) 2개 이상, 재생/일시정지 버튼, 실시간 수치 표시 패널을 포함하세요.",
-      "4. 모든 기관명, 물질명, 화살표 라벨, 단위를 한국어로 선명하게 표시하고 글자가 겹치지 않게 하세요.",
-      "5. iframe 내부(폭 100%, 높이 100vh)에 스크롤 없이 깔끔하게 맞도록 반응형으로 작성하고, window resize 시 캔버스 크기를 맞추세요.",
-      "6. 인사말, 설명, [VISUAL], [SIM_TOPIC] 태그 없이 오직 완성된 ```html ... ``` 코드 블록 하나만 출력하세요.",
+      "1. 외부 라이브러리나 CDN 없이 순수 HTML5 <canvas>, CSS, 바닐라 JavaScript만 사용하세요.",
+      "2. requestAnimationFrame 애니메이션, 변인 슬라이더 2개 이상, 재생/일시정지 버튼과 실시간 표시를 포함하세요.",
+      "3. 모형 계산값은 실제 측정치가 아닌 경우 '모형 지수'라고 표시하고 실제 생리 수치처럼 오해시키지 마세요.",
+      "4. 기관명, 물질명과 단위는 한국어로 표시하고 축과 범례를 명확히 하세요.",
+      "5. iframe에 맞는 반응형 레이아웃으로 만들고 작은 화면에서도 조작할 수 있게 하세요.",
+      "6. 안내 문장이나 제어 태그 없이 HTML 문서 코드만 출력하세요.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -461,6 +468,26 @@ function extractHtmlCode(rawText) {
 function ensureFullHtmlDocument(snippet) {
   if (/<html[\s>]/i.test(snippet)) return snippet;
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;overflow:hidden;">${snippet}</body></html>`;
+}
+
+function normalizeStudyLevel(raw) {
+  const level = String(raw || "").trim().toLowerCase();
+  return ["middle", "middle-school", "junior"].includes(level) ? "middle" : "high";
+}
+
+function addStudyLevelGuidance(message, level) {
+  const instruction =
+    level === "middle"
+      ? "중학교 과학 수준으로 답하세요. 2022 개정 중학교 과학의 동물과 에너지·자극과 반응 범위에서 쉬운 인과관계로 설명하고 ATP, ADH, 막전위, 음성 피드백 등 고등 전문 용어는 쓰지 마세요."
+      : "고등학교 생명과학 수준으로 답하세요. 핵심 개념, 필요한 생리학적 기전, 실제 상황 적용 순서로 설명하고 교육과정 핵심과 심화 내용을 구분하세요.";
+  return [
+    `[학습 수준: ${level}]`,
+    instruction,
+    "AnythingLLM 워크스페이스의 검색된 RAG 자료를 우선 참고하세요. 실제 검색 결과에 포함된 문서명만 출처로 표시하고, 검색되지 않은 문서명이나 페이지를 만들어 쓰지 마세요.",
+    "",
+    "학생 질문:",
+    message,
+  ].join("\n");
 }
 
 function normalizeBaseUrl(raw) {
