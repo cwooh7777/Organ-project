@@ -938,7 +938,7 @@
         <div class="logo" aria-hidden="true">🧬</div>
         <div>
           <h1>인체 4대 기관계 AI 학습 · 시뮬레이터</h1>
-          <p>고등학교 생명과학Ⅰ · 소화계·순환계·호흡계·배설계의 구조와 통합적 작용</p>
+          <p>소화계·순환계·호흡계·배설계의 구조와 통합적 작용</p>
         </div>
       </div>
       <div class="header-meta">
@@ -1144,7 +1144,7 @@
               <strong id="aiSimEmptyTitle">AI 실시간 시뮬레이션 뷰어</strong>
               <p id="aiSimEmptyDesc">
                 학생이 채팅창에서 기관계 원리를 질문하고 답변 아래의 <b>[🔬 시뮬레이션으로 보기]</b> 버튼을 클릭하면,
-                AnythingLLM이 선택한 학습 수준에 맞춘 조작 가능한 시뮬레이션을 생성해 표시합니다. 생성 결과는 주제별로 저장되어 다시 열 때 재사용됩니다.
+                선택한 학습 수준에 맞춘 조작 가능한 시뮬레이션을 생성해 표시합니다. 생성 결과는 주제별로 저장되어 다시 열 때 재사용됩니다.
               </p>
             </div>
             <iframe id="aiSimFrame" sandbox="allow-scripts" title="AI 생성 시뮬레이션"></iframe>
@@ -1155,7 +1155,7 @@
       <!-- ===== RIGHT PANEL: AI TUTOR CHAT ===== -->
       <section class="panel" aria-label="AI 튜터 채팅">
         <div class="panel-head">
-          <h2>AI 기관계 튜터 (RAG)</h2>
+          <h2>AI 기관계 튜터</h2>
           <div class="chat-head-controls">
             <label class="study-level-control" for="studyLevel"><span>학습 수준</span>
               <select id="studyLevel" aria-label="질문할 학습 수준">
@@ -1163,11 +1163,11 @@
                 <option value="high" selected>고등학교 생명과학</option>
               </select>
             </label>
-            <span class="badge neutral">에이전트 모드</span>
+            <button class="btn-secondary" type="button" id="saveChatBtn" title="현재 대화 저장">💾 대화 저장</button><button class="btn-secondary" type="button" id="loadChatBtn" title="저장한 대화 불러오기">📂 불러오기</button>
           </div>
         </div>
 
-        <div class="mode-hint-bar"><span id="studyLevelHint">선택한 학습 수준에 맞춰 RAG 자료를 바탕으로 답변합니다.</span></div>
+        <div class="mode-hint-bar"><span id="studyLevelHint">선택한 학습 수준에 맞춰 설명합니다.</span></div>
 
         <div class="quick-prompts">
           <button class="quick-btn" type="button" data-q="정맥혈은 왜 파란색으로 그려지나요? 실제 혈액의 색과 함께 설명해 주세요.">정맥혈 파란색 오개념</button>
@@ -1405,8 +1405,8 @@
     function updateStudyLevelUI() {
       const middle = currentStudyLevel() === "middle";
       studyLevelHint.textContent = middle
-        ? "중학교 과학 수준으로 쉬운 말과 개념 흐름을 중심으로 설명합니다. 연결된 RAG 교재를 우선 참고합니다."
-        : "고등학교 생명과학 수준으로 핵심 개념과 필요한 심화 원리를 설명합니다. 연결된 RAG 교재를 우선 참고합니다.";
+        ? "중학교 과학 수준으로 쉬운 말과 개념 흐름을 중심으로 설명합니다."
+        : "고등학교 생명과학 수준으로 핵심 개념과 필요한 심화 원리를 설명합니다.";
       simLevelNote.textContent = middle
         ? "중학교 과학 개념 모형입니다. 변인을 바꾸며 기관계 사이의 물질 이동을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다."
         : "고등학교 생명과학 개념 모형입니다. 변인을 바꾸며 기관계 통합과 생리 조절의 경향을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.";
