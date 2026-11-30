@@ -3572,7 +3572,23 @@ function readFilmPlan(response) {
     const caption = filmPlain(step.caption, 245);
     if (!heading || !caption) return null;
     const seconds = Number.isFinite(step.seconds) ? Math.round(Math.max(5, Math.min(16, step.seconds))) : 8;
-    steps.push({ scene: step.scene, title: heading, caption, seconds });
+    const modes = new Set(["pathway", "mechanism", "compare", "feedback", "microscope", "graph"]);
+    let visual = null;
+    if (step.visual && modes.has(step.visual.mode) && Array.isArray(step.visual.nodes)) {
+      const nodes = step.visual.nodes.slice(0, 5).map(value => filmPlain(value, 26)).filter(Boolean);
+      if (nodes.length >= 2) {
+        const links = Array.isArray(step.visual.links)
+          ? step.visual.links.slice(0, 5).map(value => filmPlain(value, 30)) : [];
+        visual = {
+          mode: step.visual.mode, nodes, links,
+          leftLabel: filmPlain(step.visual.leftLabel, 24),
+          rightLabel: filmPlain(step.visual.rightLabel, 24),
+          trend: ["rise", "fall", "stable", "wave"].includes(step.visual.trend) ? step.visual.trend : "wave",
+          trendLabel: filmPlain(step.visual.trendLabel, 30)
+        };
+      }
+    }
+    steps.push({ scene: step.scene, title: heading, caption, seconds, visual });
   }
   return { title, steps };
 }
@@ -3643,6 +3659,75 @@ function launchFilm(data) {
   let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   let last;
   const renalShot = { renal_filter: 0, renal_exchange: 1, renal_water: 2 };
+
+  function drawCreativeOverlay(step, w, h, time) {
+    const visual = step.visual;
+    if (!visual) return;
+    const x0 = w * .37, pw = w - x0;
+    ctx.save();
+    ctx.fillStyle = "rgba(10,20,32,.94)";
+    ctx.beginPath(); ctx.roundRect(x0 + 8, 12, pw - 18, h - 24, 18); ctx.fill();
+    ctx.strokeStyle = "#87d8ce72"; ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const cx = x0 + pw / 2, top = 48, bottom = h - 42;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "700 15px system-ui, sans-serif"; ctx.fillStyle = "#b9d8e8";
+    const modeNames = { pathway:"주제 맞춤 이동 경로", mechanism:"원인에서 결과까지", compare:"조건별 결과 비교", feedback:"조절 과정 관찰", microscope:"확대 구조 관찰", graph:"시간에 따른 변화" };
+    ctx.fillText(modeNames[visual.mode], cx, top);
+    const nodes = visual.nodes;
+    const cardW = Math.min(112, pw / Math.max(2.4, nodes.length * .92));
+    const positions = nodes.map((_, i) => {
+      if (visual.mode === "compare") return [x0 + pw * (i % 2 ? .73 : .29), top + 84 + Math.floor(i / 2) * 104];
+      if (visual.mode === "graph") return [x0 + 42 + (pw - 82) * i / Math.max(1, nodes.length - 1), bottom - 30 - (visual.trend === "rise" ? i * 25 : visual.trend === "fall" ? (nodes.length - 1 - i) * 25 : visual.trend === "stable" ? 14 : Math.sin(i * 1.7) * 24)];
+      return [x0 + 28 + (pw - 56) * (i + .5) / nodes.length, top + 116 + Math.sin(i * Math.PI / Math.max(1, nodes.length - 1)) * 46];
+    });
+    if (visual.mode === "graph") {
+      ctx.strokeStyle = "#91aabd88"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0 + 30, top + 57); ctx.lineTo(x0 + 30, bottom - 20); ctx.lineTo(w - 24, bottom - 20); ctx.stroke();
+      ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#b8c9d6";
+      ctx.fillText(visual.trendLabel || "설명용 경향", cx, bottom - 4);
+    }
+    ctx.lineWidth = visual.mode === "compare" ? 2 : 3;
+    const connections = visual.mode === "compare"
+      ? [[0, 2], [1, 3]].filter(([a, b]) => positions[a] && positions[b])
+      : positions.slice(1).map((_, i) => [i, i + 1]);
+    for (const [from, to] of connections) {
+      const [ax, ay] = positions[from], [bx, by] = positions[to];
+      ctx.strokeStyle = visual.mode === "compare" ? "#9579ca" : "#66cfc0";
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      if (visual.mode !== "compare" && visual.mode !== "graph") {
+        const p = (time * .35 + from * .27) % 1;
+        ctx.beginPath(); ctx.arc(ax + (bx - ax) * p, ay + (by - ay) * p, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffe39e"; ctx.fill();
+      }
+    }
+    if (visual.mode === "feedback" && positions.length > 2) {
+      const [sx, sy] = positions.at(-1), [ex, ey] = positions[0];
+      ctx.strokeStyle = "#f2c779"; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(sx, sy - 27); ctx.quadraticCurveTo(cx, top + 21, ex, ey - 27); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#f2c779"; ctx.font = "11px system-ui, sans-serif"; ctx.fillText("조절 신호가 되돌아옴", cx, top + 32);
+    }
+    positions.forEach(([x, y], i) => {
+      ctx.fillStyle = visual.mode === "compare" && i % 2 ? "#352d50" : "#1b3b48";
+      ctx.strokeStyle = visual.mode === "compare" && i % 2 ? "#b9a0ed" : "#83dccc";
+      ctx.lineWidth = 2;
+      if (visual.mode === "microscope") {
+        ctx.beginPath(); ctx.arc(x, y, cardW * .34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, cardW * .12, 0, Math.PI * 2); ctx.fillStyle = "#e7a4b5"; ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.roundRect(x - cardW / 2, y - 27, cardW, 54, 13); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#f5f2ed"; ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText(nodes[i], x, y + (visual.mode === "microscope" ? cardW * .43 : 0), cardW + 18);
+      if (visual.links[i]) { ctx.fillStyle = "#b8d6df"; ctx.font = "11px system-ui, sans-serif"; ctx.fillText(visual.links[i], x, y - 39, cardW + 30); }
+    });
+    if (visual.mode === "compare") {
+      ctx.font = "700 12px system-ui, sans-serif"; ctx.fillStyle = "#e6cf9c";
+      ctx.fillText(visual.leftLabel || "조건 A", x0 + pw * .29, top + 48);
+      ctx.fillText(visual.rightLabel || "조건 B", x0 + pw * .73, top + 48);
+    }
+    ctx.restore();
+  }
 
   document.getElementById("title").textContent = data.plan.title;
   document.getElementById("source").textContent = data.source;
@@ -3754,6 +3839,7 @@ function launchFilm(data) {
       else if (scene === "integrated" || scene === "gas") organ.draw(scene, w, h, state);
       else if (scene === "valves") valveScene(w, h, state.t);
       else organ.drawFocus(scene, w, h, state, state.t);
+      drawCreativeOverlay(data.plan.steps[position], w, h, state.t);
     }
     requestAnimationFrame(draw);
   }
