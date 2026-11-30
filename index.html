@@ -2280,6 +2280,28 @@
       return div;
     }
 
+    const CHAT_STORAGE_KEY = "organ-project-saved-chats-v1";
+    const saveChatBtn = document.getElementById("saveChatBtn");
+    const loadChatBtn = document.getElementById("loadChatBtn");
+    function readSavedChats() { try { const value = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]"); return Array.isArray(value) ? value : []; } catch (_) { return []; } }
+    function saveCurrentChat() {
+      const entries = [...messagesEl.querySelectorAll(".message")].map((el) => ({ role: el.classList.contains("user") ? "user" : "bot", text: el.classList.contains("user") ? el.textContent : (el.querySelector(".msg-md")?.innerText || el.innerText || "") })).filter((entry) => entry.text.trim());
+      if (!entries.length) { alert("저장할 대화가 아직 없습니다."); return; }
+      const saved = { id: Date.now().toString(), title: entries.find((entry) => entry.role === "user")?.text.slice(0, 42) || "기관계 학습 대화", savedAt: new Date().toLocaleString("ko-KR"), entries };
+      try {
+        const chats = readSavedChats(); chats.unshift(saved); localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats.slice(0, 30)));
+        const url = URL.createObjectURL(new Blob([JSON.stringify(saved, null, 2)], { type: "application/json;charset=utf-8" }));
+        const link = document.createElement("a"); link.href = url; link.download = "기관계-학습대화.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert("대화를 저장했고 JSON 파일도 내려받았습니다.");
+      } catch (_) { alert("브라우저 저장 공간에 저장하지 못했습니다."); }
+    }
+    function loadSavedChat() {
+      const chats = readSavedChats(); if (!chats.length) { alert("저장된 대화가 없습니다."); return; }
+      const answer = prompt("불러올 대화 번호를 입력하세요.\\n\\n" + chats.map((chat, i) => (i + 1) + ". " + chat.savedAt + " · " + chat.title).join("\\n"));
+      if (!answer) return; const chat = chats[Number(answer) - 1]; if (!chat) { alert("목록의 번호를 입력해 주세요."); return; }
+      messagesEl.replaceChildren(); for (const entry of chat.entries || []) { if (entry.role === "user") addUserMessage(entry.text); else addBotMessage(entry.text); } messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+    saveChatBtn.addEventListener("click", saveCurrentChat); loadChatBtn.addEventListener("click", loadSavedChat);
     function addBotMessage(text) {
       const div = document.createElement("div");
       div.className = "message bot";
