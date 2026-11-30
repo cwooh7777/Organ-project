@@ -1750,23 +1750,51 @@
       if (currentTab === "builtin") resizeCanvas();
     });
 
+    function drawOrganGlyph(title, cx, cy, size) {
+      const label = title.toLowerCase();
+      const kind = /폐|호흡|alveol/.test(label) ? "lungs"
+        : /심장|순환|혈관/.test(label) ? "heart"
+        : /콩팥|배설|네프론|사구체|세뇨관/.test(label) ? "kidney"
+        : /소화|위|장/.test(label) ? "gut" : "cell";
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(size / 64, size / 64);
+      ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (kind === "lungs") {
+        ctx.strokeStyle = "#bae6fd"; ctx.beginPath(); ctx.moveTo(0,-23); ctx.lineTo(0,1); ctx.stroke();
+        ctx.strokeStyle = "#38bdf8"; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(-12,1); ctx.moveTo(0,-8); ctx.lineTo(12,1); ctx.stroke();
+        ctx.fillStyle = "#075985"; ctx.strokeStyle = "#7dd3fc";
+        ctx.beginPath(); ctx.moveTo(-13,-2); ctx.bezierCurveTo(-26,-2,-29,14,-25,25); ctx.bezierCurveTo(-20,34,-7,28,-5,16); ctx.lineTo(-5,2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(13,-2); ctx.bezierCurveTo(26,-2,29,14,25,25); ctx.bezierCurveTo(20,34,7,28,5,16); ctx.lineTo(5,2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (kind === "heart") {
+        ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#fecaca"; ctx.beginPath(); ctx.moveTo(0,25); ctx.bezierCurveTo(-8,17,-27,6,-24,-8); ctx.bezierCurveTo(-22,-20,-7,-22,0,-10); ctx.bezierCurveTo(8,-22,23,-20,25,-8); ctx.bezierCurveTo(28,6,8,18,0,25); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#fee2e2"; ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(0,16); ctx.moveTo(-14,-7); ctx.lineTo(-5,0); ctx.moveTo(13,-7); ctx.lineTo(5,0); ctx.stroke();
+      } else if (kind === "kidney") {
+        ctx.fillStyle = "#7c3aed"; ctx.strokeStyle = "#ddd6fe";
+        for (const side of [-1,1]) { ctx.save(); ctx.scale(side,1); ctx.beginPath(); ctx.moveTo(-5,-23); ctx.bezierCurveTo(-25,-27,-28,-5,-22,12); ctx.bezierCurveTo(-17,29,-3,26,2,14); ctx.bezierCurveTo(5,7,-4,4,-8,0); ctx.bezierCurveTo(-1,-4,3,-18,-5,-23); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        ctx.strokeStyle = "#c4b5fd"; ctx.beginPath(); ctx.moveTo(-2,8); ctx.lineTo(0,24); ctx.moveTo(2,8); ctx.lineTo(0,24); ctx.stroke();
+      } else if (kind === "gut") {
+        ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#fcd34d"; ctx.beginPath(); ctx.moveTo(-14,-20); ctx.bezierCurveTo(5,-23,17,-10,8,1); ctx.bezierCurveTo(3,7,1,10,10,12); ctx.bezierCurveTo(27,17,19,29,5,27); ctx.lineTo(-12,27); ctx.bezierCurveTo(-22,27,-22,18,-14,15); ctx.bezierCurveTo(-7,12,-10,8,-17,5); ctx.bezierCurveTo(-28,-1,-26,-17,-14,-20); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-13,20); ctx.bezierCurveTo(-4,14,8,23,15,17); ctx.moveTo(-14,-10); ctx.bezierCurveTo(-4,-16,9,-5,-4,1); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#0f766e"; ctx.strokeStyle = "#99f6e4"; ctx.beginPath(); ctx.arc(0,0,21,0,Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#5eead4"; for(const [x,y] of [[-8,-4],[7,-9],[5,7],[-8,10],[0,0]]) { ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill(); }
+      }
+      ctx.restore();
+    }
+
     function drawBox(x, y, w, h, title, sub, fill, stroke) {
       ctx.save();
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 12);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 13px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(title, x + w / 2, y + 23);
-      if (sub) {
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "11px sans-serif";
-        ctx.fillText(sub, x + w / 2, y + 41);
+      ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.textAlign = "center";
+      if (h < 76) {
+        drawOrganGlyph(title, x + 25, y + h / 2, 31);
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.fillText(title, x + w * 0.62, y + 22, Math.max(50, w * 0.72));
+        if (sub) { ctx.fillStyle = "#cbd5e1"; ctx.font = "9px sans-serif"; ctx.fillText(sub, x + w * 0.62, y + 41, Math.max(50, w * 0.72)); }
+      } else {
+        ctx.font = "bold 13px sans-serif"; ctx.fillText(title, x + w / 2, y + 23, w - 12);
+        if (sub) { ctx.fillStyle = "#cbd5e1"; ctx.font = "11px sans-serif"; ctx.fillText(sub, x + w / 2, y + 41, w - 12); }
+        drawOrganGlyph(title, x + w / 2, y + h * 0.67, Math.min(94, h * 0.48, w * 0.55));
       }
       ctx.restore();
     }
