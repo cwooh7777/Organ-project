@@ -2031,9 +2031,9 @@
 
     function normalizeSimulatorHtml(raw) {
       let html = String(raw || "").trim();
-      const code = html.match(/```(?:html)?\\s*([\\s\\S]*?)```/i); if (code) html = code[1].trim();
-      const start = html.search(/<!doctype\\s+html|<html[\\s>]/i); if (start > 0) html = html.slice(start);
-      if (!/<html[\\s>]/i.test(html)) html = "<!doctype html><html lang=\\"ko\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><style>html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}body{overflow:auto}</style></head><body>" + html + "</body></html>";
+      const code = html.match(/```(?:html)?\s*([\s\S]*?)```/i); if (code) html = code[1].trim();
+      const start = html.search(/<!doctype\s+html|<html[\s>]/i); if (start > 0) html = html.slice(start);
+      if (!/<html[\s>]/i.test(html)) html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}body{overflow:auto}</style></head><body>' + html + '</body></html>';
       return html;
     }
     function showSimulatorPreview(raw, topic, cached) {
